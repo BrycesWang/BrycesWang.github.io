@@ -1,0 +1,93 @@
+---
+import '../styles/global.css';
+import { siteConfig } from '../data/siteConfig';
+import { profile } from '../data/profile';
+
+const { frontmatter, title: pageTitleProp } = Astro.props;
+
+const baseTitle = siteConfig.title;
+const pageTitle = pageTitleProp
+  ? `${pageTitleProp} | ${baseTitle}`
+  : frontmatter?.title
+  ? `${frontmatter.title} | ${baseTitle}`
+  : baseTitle;
+
+const pageDescription = frontmatter?.description ?? siteConfig.description;
+---
+
+<html lang={siteConfig.lang ?? 'zh-CN'} class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={pageDescription} />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+  </head>
+  <body class="bg-slate-950 text-slate-100 min-h-screen">
+    <div class="min-h-screen flex flex-col">
+      <!-- 顶部导航 -->
+      <header class="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto flex items-center justify-between px-4 py-3">
+          <a href="/" class="flex items-center gap-3">
+            <div class="h-9 w-9 rounded-full border border-slate-600 overflow-hidden bg-slate-800">
+              <img
+                src={profile.avatar}
+                alt={profile.name}
+                class="h-full w-full object-cover"
+                loading="lazy"
+              />
+            </div>
+            <div class="leading-tight">
+              <div class="text-sm font-semibold tracking-wide uppercase text-slate-200">
+                {profile.name}
+              </div>
+              <div class="text-xs text-slate-400">
+                {profile.roles.join(' / ')}
+              </div>
+            </div>
+          </a>
+
+          <nav class="flex items-center gap-4 text-xs sm:text-sm">
+            {siteConfig.navLinks.map((link) => (
+              <a
+                href={link.href}
+                class="text-slate-300 hover:text-emerald-300 transition-colors"
+              >
+                {link.label}
+              </a>
+            ))}
+          </nav>
+        </div>
+      </header>
+
+      <!-- 主体内容 -->
+      <main class="flex-1 max-w-5xl mx-auto w-full px-4 py-8">
+        <slot />
+      </main>
+
+      <!-- 页脚 -->
+      <footer class="border-t border-slate-800/80 bg-slate-950/80">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-500">
+          <div>
+            © {siteConfig.footer.since}
+            {siteConfig.footer.since < new Date().getFullYear()
+              ? `–${new Date().getFullYear()}`
+              : ''}{' '}
+            {siteConfig.footer.copyrightName}. All rights reserved.
+          </div>
+          <div class="flex flex-wrap gap-2">
+            {profile.socialLinks.map((link) => (
+              <a
+                href={link.href}
+                target="_blank"
+                rel="noreferrer"
+                class="hover:text-emerald-300 transition-colors"
+              >
+                {link.name}
+              </a>
+            ))}
+          </div>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>

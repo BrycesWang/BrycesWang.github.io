@@ -1,0 +1,66 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getCollection } from 'astro:content';
+
+const allPosts = await getCollection('blog');
+
+const posts = allPosts
+  .filter((post) => !post.data.draft)
+  .sort(
+    (a, b) =>
+      new Date(b.data.date).getTime() - new Date(a.data.date).getTime(),
+  );
+---
+
+<Layout title="博客">
+  <section class="space-y-6">
+    <header class="space-y-2">
+      <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-50">
+        博客
+      </h1>
+      <p class="text-sm text-slate-400 max-w-2xl">
+        记录开发、阅读与生活中的一些想法与实践。
+      </p>
+    </header>
+
+    <div class="space-y-3">
+      {posts.map((post) => (
+        <a
+          href={`/blog/${post.slug}/`}
+          class="block rounded-xl border border-slate-800/80 bg-slate-900/60 px-4 py-3 hover:border-emerald-400/60 hover:bg-slate-900/90 transition-colors"
+        >
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
+            <div class="space-y-1">
+              <h2 class="text-sm font-medium text-slate-50">
+                {post.data.title}
+              </h2>
+              {post.data.description && (
+                <p class="text-xs text-slate-400 line-clamp-2">
+                  {post.data.description}
+                </p>
+              )}
+            </div>
+            <div class="flex flex-col items-start sm:items-end gap-1 text-right">
+              <time
+                datetime={post.data.date}
+                class="text-[11px] text-slate-500"
+              >
+                {new Date(post.data.date).toLocaleDateString('zh-CN')}
+              </time>
+              {post.data.tags.length > 0 && (
+                <div class="flex flex-wrap gap-1">
+                  {post.data.tags.map((tag) => (
+                    <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800/80 text-slate-300">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+</Layout>
+

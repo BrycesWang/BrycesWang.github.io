@@ -1,0 +1,20 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Hero from '../components/Hero.astro';
+import SkillsSection from '../components/SkillsSection';
+import ProjectGrid from '../components/ProjectGrid.astro';
+import { projects } from '../data/projects';
+---
+
+<Layout title="首页">
+  <div class="space-y-10">
+    <Hero />
+
+    <SkillsSection client:load />
+
+    <ProjectGrid
+      title="精选作品"
+      projects={projects.filter((p) => p.highlight)}
+    />
+  </div>
+</Layout>

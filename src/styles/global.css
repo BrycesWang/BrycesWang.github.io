@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+/* 告诉 Tailwind 去哪些文件里扫描 class（可选，但推荐写上） */
+@source "../**/*.{astro,html,js,jsx,ts,tsx,md,mdx}";
+
+/* 使用 .dark 类来启用 dark: 变体 */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  @apply font-sans bg-slate-950 text-slate-100 antialiased;
+}
+
+a {
+  @apply underline-offset-4;
+}
