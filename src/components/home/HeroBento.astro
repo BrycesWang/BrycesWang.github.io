@@ -1,0 +1,165 @@
+---
+import { profile } from '../../data/profile';
+---
+
+<section
+  data-telemetry-section="/ 001 // BOOT_HOME"
+  class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-1"
+>
+  <!-- Left: True 3D Multi-Layer Z-Axis Perspective Bio Card -->
+  <div class="lg:col-span-7 perspective-stage wave-item" style="--delay: 0ms;">
+    <div id="hero-3d-card" class="card-3d bento-light spotlight-card rounded-3xl p-7 sm:p-9">
+      <!-- Z-Layer 1: Location & Live Pulse Badge -->
+      <div
+        class="z-layer-1 inline-flex items-center gap-2.5 px-3.5 py-1 rounded-full bg-white border border-slate-200/80 shadow-sm text-xs text-slate-600 mb-5"
+      >
+        <span class="relative w-2 h-2 rounded-full bg-orange-500 inline-block pulse-dot"></span>
+        <span data-lang-only="zh">{profile.statusBadge.zh}</span>
+        <span data-lang-only="en">{profile.statusBadge.en}</span>
+      </div>
+
+      <!-- Z-Layer 2: Display Headline -->
+      <div class="z-layer-2">
+        <p class="text-xs font-mono uppercase tracking-widest text-slate-400 mb-1">
+          / 001 // PLAYER_PROFILE
+        </p>
+        <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 mb-2 flex flex-wrap items-baseline gap-3">
+          <span>
+            <span data-lang-only="zh">{profile.name.zh}</span>
+            <span data-lang-only="en">{profile.name.en}</span>
+          </span>
+          <span class="text-lg sm:text-xl font-bold text-orange-500">
+            <span data-lang-only="zh">{profile.subName.zh}</span>
+            <span data-lang-only="en">{profile.subName.en}</span>
+          </span>
+        </h1>
+      </div>
+
+      <div class="h-px bg-gradient-to-r from-slate-300 via-orange-300/70 to-transparent my-4"></div>
+
+      <!-- Z-Layer 1: Bio with Animated Marker Highlight Sweep -->
+      <p class="z-layer-1 text-sm sm:text-base text-slate-600 leading-relaxed mb-7">
+        <span data-lang-only="zh">{profile.bioLead.zh}</span>
+        <span data-lang-only="en">{profile.bioLead.en}</span>
+        <span class="highlight-sweep font-bold text-slate-900 px-1 mx-0.5 rounded">
+          <span data-lang-only="zh">{profile.bioHighlight.zh}</span>
+          <span data-lang-only="en">{profile.bioHighlight.en}</span>
+        </span>
+        <span data-lang-only="zh">{profile.bioTail.zh}</span>
+        <span data-lang-only="en">{profile.bioTail.en}</span>
+      </p>
+
+      <!-- Z-Layer 3: Tactile 3D Mechanical Keycap Action Buttons -->
+      <div class="z-layer-3 flex flex-wrap items-center gap-3.5">
+        <a href="/blog/" class="keycap-mint px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold">
+          ▶ <span data-lang-only="zh">阅读博客与专栏</span><span data-lang-only="en">Explore Blog & Columns</span>
+        </a>
+        <a
+          href="/blog/raft-consensus-1/"
+          class="keycap-dark px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold"
+        >
+          <span data-lang-only="zh">体验文章内中/英切换 →</span>
+          <span data-lang-only="en">Try In-Post CN/EN →</span>
+        </a>
+        <button
+          type="button"
+          data-open-teleport
+          class="keycap-light px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold"
+        >
+          ⌘K <span data-lang-only="zh">任意门</span><span data-lang-only="en">Teleport</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Counter-Rotating Comet Orbital System -->
+  <div class="lg:col-span-5 flex items-center justify-center py-3 wave-item" style="--delay: 85ms;">
+    <div class="relative w-72 h-72 flex items-center justify-center">
+      <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 288 288">
+        <defs>
+          <linearGradient id="heroCometGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f97316" stop-opacity="0.95"></stop>
+            <stop offset="50%" stop-color="#10b981" stop-opacity="0.35"></stop>
+            <stop offset="100%" stop-color="#10b981" stop-opacity="0"></stop>
+          </linearGradient>
+        </defs>
+        <circle
+          cx="144"
+          cy="144"
+          r="128"
+          fill="none"
+          stroke="rgba(15,23,42,0.12)"
+          stroke-width="1"
+          stroke-dasharray="4 4"></circle>
+        <circle
+          class="spin-ring"
+          cx="144"
+          cy="144"
+          r="128"
+          fill="none"
+          stroke="url(#heroCometGrad)"
+          stroke-width="3"
+          stroke-dasharray="110 710"
+          stroke-linecap="round"></circle>
+        <circle
+          cx="144"
+          cy="144"
+          r="88"
+          fill="none"
+          stroke="rgba(251,146,60,0.36)"
+          stroke-width="1.2"
+          stroke-dasharray="3 5"></circle>
+      </svg>
+
+      <!-- Outer Clockwise Orbiting Pills -->
+      {
+        profile.orbitBadges.outer.map((item, idx) => (
+          <a
+            href={item.href}
+            style={`--radius: -128px; --duration: 24s; --delay: ${-idx * 8}s;`}
+            class:list={[
+              'absolute orbit-cw px-3 py-1 rounded-full shadow-lg text-xs font-mono font-bold flex items-center gap-1.5 hover:scale-110 transition',
+              item.dark
+                ? 'bg-slate-900 text-emerald-300 border border-slate-700'
+                : 'bg-white text-slate-800 border border-slate-100',
+            ]}
+          >
+            <span class={`w-2 h-2 rounded-full ${item.dotClass}`} />
+            <span>{item.label}</span>
+          </a>
+        ))
+      }
+
+      <!-- Inner Counter-Clockwise Orbiting Nodes -->
+      {
+        profile.orbitBadges.inner.map((item, idx) => (
+          <a
+            href={item.href}
+            style={`--radius: -88px; --duration: 16s; --delay: ${-2 - idx * 8}s;`}
+            class={`absolute orbit-ccw px-2.5 py-0.5 rounded-full shadow-md text-xs font-mono font-extrabold hover:scale-110 transition ${item.bgClass}`}
+          >
+            {item.label}
+          </a>
+        ))
+      }
+
+      <!-- Center Floating Avatar -->
+      <a href="/blog/" class="avatar-bob relative group" title="Enter Blog">
+        <div
+          class="absolute -inset-2.5 rounded-full bg-gradient-to-tr from-orange-400/30 to-emerald-400/30 blur-md group-hover:scale-110 transition"
+        >
+        </div>
+        <div
+          class="relative w-28 h-28 rounded-full bg-gradient-to-br from-orange-400 via-amber-400 to-emerald-400 p-1 shadow-xl group-hover:scale-105 transition-transform"
+        >
+          <div
+            class="w-full h-full rounded-full bg-white flex flex-col items-center justify-center text-slate-900"
+          >
+            <span class="text-2xl font-black tracking-tight">{profile.initials}</span>
+            <span class="text-xs font-mono text-orange-500 font-bold">{profile.levelTag}</span>
+          </div>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,67 @@
+---
+interface Props {
+  activeSection: 'home' | 'blog' | 'columns';
+}
+
+const { activeSection } = Astro.props;
+---
+
+<div class="fixed bottom-4 left-0 right-0 z-30 px-4 pointer-events-none flex justify-center">
+  <div class="pointer-events-auto inline-flex items-center gap-1 sm:gap-1.5 px-3 py-2 rounded-full bg-slate-900/90 backdrop-blur-md text-white shadow-2xl border border-white/15 text-xs">
+    <span
+      id="dock-telemetry"
+      class="hidden md:inline-block px-2.5 py-0.5 rounded-full bg-orange-500/20 text-orange-300 font-mono font-bold tracking-wider"
+    >
+      001 // BOOT_HOME
+    </span>
+
+    <a
+      href="/"
+      class:list={[
+        'px-3 py-1 rounded-full font-bold transition',
+        activeSection === 'home'
+          ? 'bg-orange-500 text-white shadow-sm'
+          : 'text-slate-300 hover:text-white hover:bg-white/10',
+      ]}
+    >
+      <span data-lang-only="zh">主页</span>
+      <span data-lang-only="en">Home</span>
+    </a>
+
+    <a
+      href="/blog/"
+      class:list={[
+        'px-3 py-1 rounded-full font-bold transition',
+        activeSection === 'blog'
+          ? 'bg-orange-500 text-white shadow-sm'
+          : 'text-slate-300 hover:text-white hover:bg-white/10',
+      ]}
+    >
+      <span data-lang-only="zh">博客</span>
+      <span data-lang-only="en">Blog</span>
+    </a>
+
+    <a
+      href="/columns/"
+      class:list={[
+        'px-3 py-1 rounded-full font-bold transition',
+        activeSection === 'columns'
+          ? 'bg-orange-500 text-white shadow-sm'
+          : 'text-slate-300 hover:text-white hover:bg-white/10',
+      ]}
+    >
+      <span data-lang-only="zh">专栏</span>
+      <span data-lang-only="en">Columns</span>
+    </a>
+
+    <span class="w-px h-4 bg-white/15 mx-0.5"></span>
+
+    <button
+      type="button"
+      data-open-teleport
+      class="px-3 py-1 rounded-full bg-emerald-400 text-slate-950 font-extrabold hover:bg-emerald-300 active:scale-95 transition cursor-pointer"
+    >
+      ⚡ <span data-lang-only="zh">任意门</span><span data-lang-only="en">Teleport</span>
+    </button>
+  </div>
+</div>

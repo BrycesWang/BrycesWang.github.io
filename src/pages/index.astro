@@ -1,0 +1,84 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import HeroBento from '../components/home/HeroBento.astro';
+import MarqueeStream from '../components/home/MarqueeStream.astro';
+import CareerStageMap from '../components/home/CareerStageMap.astro';
+import ProjectWorkbench from '../components/home/ProjectWorkbench.astro';
+import LanyardSkillRail from '../components/home/LanyardSkillRail.astro';
+import PostCard from '../components/blog/PostCard.astro';
+import ColumnDossierCard from '../components/blog/ColumnDossierCard.astro';
+import { getAllBilingualPosts, getAllColumnsWithPosts } from '../lib/content';
+import { profile } from '../data/profile';
+
+const [posts, columns] = await Promise.all([
+  getAllBilingualPosts(),
+  getAllColumnsWithPosts(),
+]);
+const columnMap = new Map(columns.map((c) => [c.slug, c]));
+const recentPosts = posts.slice(0, 4);
+---
+
+<BaseLayout
+  title={`${profile.name.zh} (${profile.name.en}) · Personal Homepage & Bilingual Blog`}
+  description={profile.bioLead.en}
+  activeSection="home"
+  telemetry="/ 001 // BOOT_HOME"
+>
+  <div class="space-y-16">
+    <!-- 01. 3D Layered Bio Card + Dual Comet Orbits -->
+    <HeroBento />
+
+    <!-- 02. Live Marquee Highlights -->
+    <MarqueeStream />
+
+    <!-- 03. Interactive Career Stage Map & RPG Capability Bars -->
+    <CareerStageMap />
+
+    <!-- 04. Interactive Project Workbench & CRT Terminal -->
+    <ProjectWorkbench />
+
+    <!-- 05. Hanging Lanyard 3D Flip Skill Badges -->
+    <LanyardSkillRail />
+
+    <!-- 06. Featured Columns & Latest Bilingual Posts -->
+    <section
+      data-telemetry-section="/ 006 // WRITING_DECK"
+      class="scroll-reveal space-y-6"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg sm:text-xl font-black text-slate-900">
+            <span data-lang-only="zh">精选专栏与最新博客</span>
+            <span data-lang-only="en">Featured Columns & Recent Posts</span>
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            <span data-lang-only="zh">支持系列专栏连载与无专栏独立随笔，每篇均支持一键中/英文切换</span>
+            <span data-lang-only="en">Curated multi-part series & standalone essays with instant CN/EN toggle</span>
+          </p>
+        </div>
+        <a href="/blog/" class="keycap-light px-4 py-2 rounded-2xl text-xs font-extrabold">
+          <span data-lang-only="zh">进入博客全部归档 →</span>
+          <span data-lang-only="en">All Blog Posts →</span>
+        </a>
+      </div>
+
+      {
+        columns.length > 0 && (
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {columns.slice(0, 2).map((col, idx) => (
+              <ColumnDossierCard column={col} index={idx} />
+            ))}
+          </div>
+        )
+      }
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {
+          recentPosts.map((post, idx) => (
+            <PostCard post={post} columnMap={columnMap} delayMs={idx * 55} />
+          ))
+        }
+      </div>
+    </section>
+  </div>
+</BaseLayout>

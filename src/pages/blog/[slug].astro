@@ -1,0 +1,328 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  getAllBilingualPosts,
+  getAllColumnsWithPosts,
+  type BilingualPost,
+  type ColumnWithPosts,
+} from '../../lib/content';
+import { profile } from '../../data/profile';
+
+export async function getStaticPaths() {
+  const [posts, columns] = await Promise.all([
+    getAllBilingualPosts(),
+    getAllColumnsWithPosts(),
+  ]);
+  const colMap = new Map(columns.map((c) => [c.slug, c]));
+
+  return posts.map((post) => ({
+    params: { slug: post.slug },
+    props: {
+      post,
+      column: post.column ? colMap.get(post.column) : undefined,
+    },
+  }));
+}
+
+interface Props {
+  post: BilingualPost;
+  column?: ColumnWithPosts;
+}
+
+const { post, column } = Astro.props;
+
+const zhRendered = post.zh ? await render(post.zh) : null;
+const enRendered = post.en ? await render(post.en) : null;
+
+const ZhContent = zhRendered?.Content ?? enRendered!.Content;
+const EnContent = enRendered?.Content ?? zhRendered!.Content;
+
+const zhHeadings = (zhRendered?.headings ?? enRendered?.headings ?? []).filter(
+  (h) => h.depth >= 2 && h.depth <= 3
+);
+const enHeadings = (enRendered?.headings ?? zhRendered?.headings ?? []).filter(
+  (h) => h.depth >= 2 && h.depth <= 3
+);
+
+// Column series neighbors (if post belongs to a column)
+const seriesPosts = column?.posts ?? [];
+const currentIdx = seriesPosts.findIndex((p) => p.slug === post.slug);
+const prevPost = currentIdx > 0 ? seriesPosts[currentIdx - 1] : null;
+const nextPost =
+  currentIdx >= 0 && currentIdx < seriesPosts.length - 1 ? seriesPosts[currentIdx + 1] : null;
+
+// Optional linked project on Homepage
+const linkedProj = post.linkedProject
+  ? profile.projects.find((p) => p.id === post.linkedProject)
+  : undefined;
+---
+
+<BaseLayout
+  title={`${post.title.zh} · ${profile.brand}`}
+  description={post.summary.en}
+  activeSection="blog"
+  telemetry={`/ 004 // READ_${post.slug.toUpperCase().slice(0, 14)}`}
+>
+  <div class="space-y-6">
+    <!-- Top Navigation Row -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <a href="/blog/" class="keycap-light px-3.5 py-1.5 rounded-xl text-xs font-bold">
+        ← <span data-lang-only="zh">返回博客列表</span><span data-lang-only="en">Back to Blog</span>
+      </a>
+
+      <span class="text-xs font-mono text-slate-400">
+        {
+          column ? (
+            <>
+              <span data-lang-only="zh">专栏连载文章</span>
+              <span data-lang-only="en">SERIES ARTICLE</span>
+            </>
+          ) : (
+            <>
+              <span data-lang-only="zh">独立文章</span>
+              <span data-lang-only="en">STANDALONE ESSAY</span>
+            </>
+          )
+        }
+      </span>
+    </div>
+
+    <!-- Optional Column Header Banner (Rendered ONLY when post belongs to a column!) -->
+    {
+      column && (
+        <div class="bento-light spotlight-card rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-orange-500">
+          <div class="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm">
+            <span class="px-2.5 py-0.5 rounded-md bg-slate-900 text-emerald-300 font-mono font-bold text-xs">
+              <span data-lang-only="zh">
+                专栏第 0{currentIdx + 1} / 0{seriesPosts.length} 篇
+              </span>
+              <span data-lang-only="en">
+                PART 0{currentIdx + 1} / 0{seriesPosts.length}
+              </span>
+            </span>
+            <span class="font-extrabold text-slate-800">
+              <span data-lang-only="zh">《{column.title.zh}》</span>
+              <span data-lang-only="en">{column.title.en}</span>
+            </span>
+          </div>
+
+          <a
+            href={`/columns/${column.slug}/`}
+            class="text-xs font-extrabold text-orange-500 hover:text-orange-600"
+          >
+            <span data-lang-only="zh">查看本专栏全部文章 →</span>
+            <span data-lang-only="en">View all series chapters →</span>
+          </a>
+        </div>
+      )
+    }
+
+    <!-- Main Article Grid + Sticky Sidebar -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <article class="lg:col-span-9 bento-white spotlight-card rounded-3xl p-6 sm:p-10 space-y-6">
+        <!-- Article Header with Prominent In-Post Chinese / English Switcher -->
+        <header class="pb-6 border-b border-slate-200/80 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 text-xs font-mono text-slate-400">
+              <time datetime={post.dateStr}>{post.dateStr}</time>
+              <span>·</span>
+              <span>
+                <span data-lang-only="zh">{post.readMinutes.zh} 分钟阅读</span>
+                <span data-lang-only="en">{post.readMinutes.en} min read</span>
+              </span>
+            </div>
+
+            <!-- Requirement #1: Dedicated In-Blog Chinese / English Toggle Button -->
+            {
+              post.isBilingual ? (
+                <div
+                  data-lang-toggle
+                  role="button"
+                  tabindex="0"
+                  aria-label="切换文章中英文版本 / Switch article language"
+                  class="clip-switch bg-slate-100 border border-slate-200/90 shadow-inner w-44 py-1.5 text-xs font-extrabold text-slate-600 hover:border-orange-300"
+                >
+                  <span data-set-lang="zh" class="text-center">中文版本</span>
+                  <span data-set-lang="en" class="text-center">English</span>
+                  <div class="clip-switch-overlay text-xs font-extrabold" aria-hidden="true">
+                    <span class="text-center">中文版本</span>
+                    <span class="text-center">English</span>
+                  </div>
+                </div>
+              ) : (
+                <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-500 text-xs font-mono font-semibold">
+                  {post.availableLangs[0] === 'zh' ? '仅中文版本 · ZH Only' : 'English Only'}
+                </span>
+              )
+            }
+          </div>
+
+          <h1
+            transition:name={`post-heading-${post.slug}`}
+            class="text-2xl sm:text-3xl font-black text-slate-900 leading-tight"
+          >
+            <span data-lang-only="zh">{post.title.zh}</span>
+            <span data-lang-only="en">{post.title.en}</span>
+          </h1>
+
+          {
+            post.tags.length > 0 && (
+              <div class="flex flex-wrap gap-2">
+                {post.tags.map((tag) => (
+                  <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-xs font-mono">
+                    #{tag}
+                  </span>
+                ))}
+              </div>
+            )
+          }
+        </header>
+
+        <!-- Dual Pre-rendered Markdown Panes (0ms instant switch + shared co-located images) -->
+        <div class="prose-blog" data-lang-only="zh">
+          <ZhContent />
+        </div>
+
+        <div class="prose-blog" data-lang-only="en">
+          <EnContent />
+        </div>
+
+        <!-- Optional Cross-Page Bridge Card back to Homepage Project Workbench -->
+        {
+          linkedProj && (
+            <a
+              href={`/?project=${linkedProj.id}#project-workbench`}
+              class="mt-6 rounded-2xl bg-slate-900 text-white p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 hover:ring-2 hover:ring-orange-400 transition group block"
+            >
+              <div class="flex items-center gap-3">
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-400/20 text-emerald-300 font-mono font-bold text-xs">
+                  {linkedProj.code}
+                </span>
+                <div>
+                  <div class="text-xs text-slate-400">
+                    <span data-lang-only="zh">本文关联开源项目（点击穿梭回主页项目终端查看）</span>
+                    <span data-lang-only="en">Linked Open-Source Project (Warp to Homepage Workbench)</span>
+                  </div>
+                  <div class="text-sm font-extrabold text-white group-hover:text-orange-300 transition">
+                    {linkedProj.name} · {linkedProj.stars}
+                  </div>
+                </div>
+              </div>
+              <span class="text-xs font-bold text-emerald-300 group-hover:translate-x-1 transition-transform">
+                <span data-lang-only="zh">穿梭查看项目 ↗</span>
+                <span data-lang-only="en">Warp to Project ↗</span>
+              </span>
+            </a>
+          )
+        }
+
+        <!-- Prev / Next Navigation within the Same Column -->
+        {
+          column && (prevPost || nextPost) && (
+            <nav class="pt-6 mt-6 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {prevPost ? (
+                <a
+                  href={`/blog/${prevPost.slug}/`}
+                  class="keycap-light text-left p-4 rounded-2xl flex-col !items-start group"
+                >
+                  <span class="text-xs text-slate-400">
+                    ← <span data-lang-only="zh">专栏上一篇</span><span data-lang-only="en">Previous in Series</span>
+                  </span>
+                  <span class="text-xs sm:text-sm font-extrabold text-slate-800 group-hover:text-orange-600 line-clamp-1">
+                    <span data-lang-only="zh">{prevPost.title.zh}</span>
+                    <span data-lang-only="en">{prevPost.title.en}</span>
+                  </span>
+                </a>
+              ) : (
+                <div />
+              )}
+
+              {nextPost ? (
+                <a
+                  href={`/blog/${nextPost.slug}/`}
+                  class="keycap-light text-right p-4 rounded-2xl flex-col !items-end group"
+                >
+                  <span class="text-xs text-slate-400">
+                    <span data-lang-only="zh">专栏下一篇</span><span data-lang-only="en">Next in Series</span> →
+                  </span>
+                  <span class="text-xs sm:text-sm font-extrabold text-slate-800 group-hover:text-orange-600 line-clamp-1">
+                    <span data-lang-only="zh">{nextPost.title.zh}</span>
+                    <span data-lang-only="en">{nextPost.title.en}</span>
+                  </span>
+                </a>
+              ) : (
+                <div />
+              )}
+            </nav>
+          )
+        }
+      </article>
+
+      <!-- Right Sticky Sidebar: Bilingual TOC + Series Quick Switch -->
+      <aside class="lg:col-span-3 lg:sticky lg:top-20 space-y-4">
+        {
+          (zhHeadings.length > 0 || enHeadings.length > 0) && (
+            <div class="bento-light rounded-2xl p-4 space-y-2.5">
+              <div class="text-xs font-mono font-bold text-slate-400 uppercase">
+                <span data-lang-only="zh">文章目录 TOC</span>
+                <span data-lang-only="en">ON THIS PAGE</span>
+              </div>
+
+              <ul data-lang-only="zh" class="space-y-2 text-xs text-slate-600">
+                {zhHeadings.map((h) => (
+                  <li class:list={[h.depth === 3 && 'pl-3']}>
+                    <a href={`#${h.slug}`} class="hover:text-orange-500 transition block leading-snug">
+                      {h.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+
+              <ul data-lang-only="en" class="space-y-2 text-xs text-slate-600">
+                {enHeadings.map((h) => (
+                  <li class:list={[h.depth === 3 && 'pl-3']}>
+                    <a href={`#${h.slug}`} class="hover:text-orange-500 transition block leading-snug">
+                      {h.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        }
+
+        {
+          column && (
+            <div class="bento-light rounded-2xl p-4 space-y-2">
+              <div class="text-xs font-mono font-bold text-slate-400 uppercase">
+                <span data-lang-only="zh">同专栏系列章节</span>
+                <span data-lang-only="en">IN THIS COLUMN</span>
+              </div>
+              <div class="space-y-1.5">
+                {seriesPosts.map((sp, idx) => {
+                  const isCurrent = sp.slug === post.slug;
+                  return (
+                    <a
+                      href={`/blog/${sp.slug}/`}
+                      class:list={[
+                        'block px-2.5 py-1.5 rounded-xl text-xs transition leading-snug',
+                        isCurrent
+                          ? 'bg-slate-900 text-emerald-300 font-bold shadow-sm'
+                          : 'text-slate-600 hover:bg-white hover:text-orange-600',
+                      ]}
+                    >
+                      0{sp.columnOrder ?? idx + 1}.
+                      <span data-lang-only="zh">{sp.title.zh}</span>
+                      <span data-lang-only="en">{sp.title.en}</span>
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          )
+        }
+      </aside>
+    </div>
+  </div>
+</BaseLayout>

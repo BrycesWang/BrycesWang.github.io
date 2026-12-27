@@ -1,0 +1,92 @@
+---
+import type { ColumnWithPosts } from '../../lib/content';
+
+interface Props {
+  column: ColumnWithPosts;
+  index: number;
+}
+
+const { column, index } = Astro.props;
+const isDark = index % 2 === 0;
+---
+
+<a href={`/columns/${column.slug}/`} class="dossier-stack block">
+  <div class="dossier-sheet-2"></div>
+  <div class="dossier-sheet-1"></div>
+
+  <div
+    class:list={[
+      'relative z-10 spotlight-card rounded-3xl p-6 sm:p-7 group flex flex-col justify-between h-full',
+      isDark ? 'bento-dark crt-scanlines text-white' : 'bento-light text-slate-800',
+    ]}
+  >
+    <div>
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <span
+          class:list={[
+            'px-2.5 py-0.5 rounded-full text-xs font-mono font-bold',
+            isDark
+              ? 'bg-emerald-400/20 text-emerald-300 border border-emerald-400/30'
+              : 'bg-orange-100 text-orange-700',
+          ]}
+        >
+          COLUMN 0{index + 1} ·
+          <span data-lang-only="zh">{column.status.zh}</span>
+          <span data-lang-only="en">{column.status.en}</span>
+        </span>
+        <span class:list={['text-xs font-mono font-bold', isDark ? 'text-orange-300' : 'text-slate-400']}>
+          {column.posts.length}
+          <span data-lang-only="zh">篇系列</span>
+          <span data-lang-only="en">parts</span>
+        </span>
+      </div>
+
+      <h3
+        transition:name={`col-heading-${column.slug}`}
+        class="text-xl font-black mb-2 group-hover:text-orange-400 transition"
+      >
+        <span data-lang-only="zh">{column.title.zh}</span>
+        <span data-lang-only="en">{column.title.en}</span>
+      </h3>
+
+      <p class:list={['text-xs sm:text-sm leading-relaxed mb-4', isDark ? 'text-slate-300' : 'text-slate-500']}>
+        <span data-lang-only="zh">{column.description.zh}</span>
+        <span data-lang-only="en">{column.description.en}</span>
+      </p>
+
+      {
+        column.posts.length > 0 && (
+          <div class="space-y-1.5">
+            {column.posts.slice(0, 2).map((p, idx) => (
+              <div
+                class:list={[
+                  'text-xs px-3 py-1.5 rounded-xl truncate font-medium',
+                  isDark
+                    ? 'bg-white/10 text-slate-200'
+                    : 'bg-white/85 text-slate-600 border border-slate-200/70',
+                ]}
+              >
+                0{p.columnOrder ?? idx + 1}.
+                <span data-lang-only="zh">{p.title.zh}</span>
+                <span data-lang-only="en">{p.title.en}</span>
+              </div>
+            ))}
+          </div>
+        )
+      }
+    </div>
+
+    <div
+      class:list={[
+        'mt-5 pt-3 border-t text-xs font-extrabold flex items-center justify-between',
+        isDark ? 'border-white/10 text-emerald-300' : 'border-slate-200/70 text-orange-600',
+      ]}
+    >
+      <span>
+        <span data-lang-only="zh">查看本专栏全部文章</span>
+        <span data-lang-only="en">Explore full ordered series</span>
+      </span>
+      <span class="group-hover:translate-x-1.5 transition-transform">→</span>
+    </div>
+  </div>
+</a>

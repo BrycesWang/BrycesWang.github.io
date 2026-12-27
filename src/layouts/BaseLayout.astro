@@ -1,0 +1,225 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import { profile } from '../data/profile';
+import FloatingDock from '../components/common/FloatingDock.astro';
+import TeleportModal from '../components/common/TeleportModal.astro';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  activeSection?: 'home' | 'blog' | 'columns';
+  telemetry?: string;
+}
+
+const {
+  title,
+  description = 'Personal Portfolio & Bilingual Technical Blog',
+  activeSection = 'home',
+  telemetry = '/ 001 // BOOT_HOME',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="zh-CN" data-lang="zh">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+
+    <!-- Synchronous Zero-Flash Language Boot -->
+    <script is:inline>
+      (function () {
+        try {
+          var params = new URLSearchParams(window.location.search);
+          var q = params.get('lang');
+          var saved = localStorage.getItem('site-lang');
+          var lang = q === 'en' || q === 'zh' ? q : saved === 'en' ? 'en' : 'zh';
+          document.documentElement.dataset.lang = lang;
+        } catch (e) {
+          document.documentElement.dataset.lang = 'zh';
+        }
+      })();
+    </script>
+
+    <ClientRouter />
+  </head>
+
+  <body
+    data-page-telemetry={telemetry}
+    class="qzq-canvas text-slate-700 antialiased min-h-screen relative overflow-x-hidden pb-24"
+  >
+    <!-- GPU-Accelerated Top Laser Scroll Progress Bar -->
+    <div class="fixed top-0 left-0 right-0 h-1 z-50 pointer-events-none bg-slate-200/30">
+      <div
+        id="reading-progress-bar"
+        class="h-full w-full origin-left bg-gradient-to-r from-orange-500 via-amber-400 to-emerald-400 transition-transform duration-150 ease-out"
+        style="transform: scaleX(0.15);"
+      >
+      </div>
+    </div>
+
+    <!-- Ambient Atmospheric Orbs (qzq.at Light Glassmorphic Aura) -->
+    <div
+      id="ambient-orb-1"
+      class="pointer-events-none fixed top-12 right-8 w-[460px] h-[460px] rounded-full bg-white/90 blur-3xl -z-10"
+    >
+    </div>
+    <div
+      id="ambient-orb-2"
+      class="pointer-events-none fixed top-80 -left-20 w-[380px] h-[380px] rounded-full bg-orange-200/30 blur-3xl -z-10"
+    >
+    </div>
+
+    <!-- Frosted Sticky Top Navigation -->
+    <header
+      class="sticky top-0 z-30 backdrop-blur-md bg-gradient-to-b from-gray-100/92 via-gray-100/80 to-gray-100/15 border-b border-slate-300/30 px-5 sm:px-10 py-3.5"
+    >
+      <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
+        <div class="flex items-center gap-4 sm:gap-7">
+          <a
+            href="/"
+            class="text-lg sm:text-xl font-black tracking-tight text-slate-800 hover:text-orange-500 transition flex items-center gap-2 group"
+          >
+            <span
+              class="w-2.5 h-2.5 rounded-full bg-orange-500 inline-block group-hover:scale-125 transition-transform"
+            ></span>
+            <span>{profile.brand}</span>
+          </a>
+
+          <!-- Matrix Character-Scramble Telemetry Readout -->
+          <span
+            id="telemetry-readout"
+            class="hidden lg:inline-flex items-center px-2.5 py-0.5 rounded-md bg-slate-900 text-emerald-300 font-mono text-xs tracking-wider shadow-sm"
+          >
+            {telemetry}
+          </span>
+
+          <nav class="flex items-center gap-4 sm:gap-7 text-sm font-bold">
+            <a
+              href="/"
+              class:list={[
+                'transition',
+                activeSection === 'home' ? 'text-orange-500' : 'text-slate-600 hover:text-orange-500',
+              ]}
+            >
+              <span data-lang-only="zh">个人主页</span>
+              <span data-lang-only="en">Home</span>
+            </a>
+            <a
+              href="/blog/"
+              class:list={[
+                'transition',
+                activeSection === 'blog' ? 'text-orange-500' : 'text-slate-600 hover:text-orange-500',
+              ]}
+            >
+              <span data-lang-only="zh">博客</span>
+              <span data-lang-only="en">Blog</span>
+            </a>
+            <a
+              href="/columns/"
+              class:list={[
+                'transition',
+                activeSection === 'columns' ? 'text-orange-500' : 'text-slate-600 hover:text-orange-500',
+              ]}
+            >
+              <span data-lang-only="zh">专栏</span>
+              <span data-lang-only="en">Columns</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <!-- Quick Command Teleport Trigger -->
+          <button
+            type="button"
+            data-open-teleport
+            class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-slate-200/90 text-xs font-mono text-slate-500 hover:border-orange-300 hover:text-orange-600 active:scale-95 transition cursor-pointer shadow-sm"
+          >
+            <span data-lang-only="zh">穿梭</span>
+            <span data-lang-only="en">Jump</span>
+            <kbd class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-600 font-bold">⌘K</kbd>
+          </button>
+
+          <!-- Seamless Clip-Path Duplicated-Layer Global Language Switcher -->
+          <div
+            data-lang-toggle
+            role="button"
+            tabindex="0"
+            aria-label="Switch Chinese / English"
+            class="clip-switch bg-white/95 border border-slate-200/90 shadow-sm w-24 py-1 text-xs font-extrabold text-slate-500 hover:border-orange-300"
+          >
+            <span data-set-lang="zh" class="text-center py-0.5">中</span>
+            <span data-set-lang="en" class="text-center py-0.5">EN</span>
+            <div class="clip-switch-overlay text-xs font-extrabold" aria-hidden="true">
+              <span class="text-center py-0.5">中</span>
+              <span class="text-center py-0.5">EN</span>
+            </div>
+          </div>
+
+          <a
+            href={profile.socials.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-slate-500 hover:text-slate-900 hover:scale-110 transition p-1"
+            title="GitHub"
+          >
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+              <path
+                d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"
+              ></path>
+            </svg>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Page Main Stage -->
+    <main class="lang-morph-stage relative z-10 max-w-5xl mx-auto px-5 sm:px-10 py-8 sm:py-11">
+      <slot />
+    </main>
+
+    <!-- Footer -->
+    <footer
+      class="relative z-10 max-w-5xl mx-auto px-5 sm:px-10 py-8 border-t border-dashed border-slate-300/80 text-xs text-slate-400 flex flex-wrap items-center justify-between gap-2"
+    >
+      <span>
+        © {new Date().getFullYear()} {profile.brand} ·
+        <span data-lang-only="zh">基于 Astro & Markdown 从零构建</span>
+        <span data-lang-only="en">Built from scratch with Astro & Markdown</span>
+      </span>
+      <span class="font-mono">GitHub Pages · Bilingual ZH/EN · 60fps Motion</span>
+    </footer>
+
+    <!-- Persistent Floating HUD Dock & Quick Teleport Dialog -->
+    <FloatingDock activeSection={activeSection} />
+    <TeleportModal />
+
+    <!-- Native Dialog Lightbox for Co-located Markdown Images -->
+    <dialog
+      id="image-lightbox"
+      class="m-auto rounded-3xl max-w-4xl w-[calc(100%-2rem)] bg-white p-5 shadow-2xl border border-white"
+    >
+      <div class="flex items-center justify-between gap-3 mb-3">
+        <span id="lightbox-caption" class="text-xs font-mono text-slate-500 truncate"></span>
+        <button
+          id="lightbox-close"
+          type="button"
+          class="text-xs px-3 py-1 rounded-full bg-slate-100 hover:bg-orange-100 hover:text-orange-600 text-slate-600 font-semibold cursor-pointer transition"
+        >
+          ESC / ×
+        </button>
+      </div>
+      <div class="rounded-2xl overflow-hidden bg-slate-50 flex items-center justify-center p-2">
+        <img id="lightbox-img" src="" alt="" class="max-h-[78vh] w-auto object-contain rounded-xl" />
+      </div>
+    </dialog>
+
+    <script>
+      import '../scripts/client-motion';
+    </script>
+  </body>
+</html>

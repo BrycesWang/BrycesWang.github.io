@@ -1,0 +1,105 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostCard from '../../components/blog/PostCard.astro';
+import ColumnDossierCard from '../../components/blog/ColumnDossierCard.astro';
+import { getAllBilingualPosts, getAllColumnsWithPosts } from '../../lib/content';
+import { profile } from '../../data/profile';
+
+const [posts, columns] = await Promise.all([
+  getAllBilingualPosts(),
+  getAllColumnsWithPosts(),
+]);
+
+const columnMap = new Map(columns.map((c) => [c.slug, c]));
+const columnPostCount = posts.filter((p) => Boolean(p.column)).length;
+const standalonePostCount = posts.length - columnPostCount;
+---
+
+<BaseLayout
+  title={`Blog & Columns · ${profile.brand}`}
+  description="Bilingual Markdown blog posts and curated technical columns."
+  activeSection="blog"
+  telemetry="/ 002 // DOSSIER_BLOG"
+>
+  <div class="space-y-12">
+    <!-- Featured Columns Dossier Section -->
+    {
+      columns.length > 0 && (
+        <section class="space-y-5">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <h1 class="text-2xl sm:text-3xl font-black text-slate-900">
+                <span data-lang-only="zh">系列专栏与双语博客</span>
+                <span data-lang-only="en">Curated Columns & Bilingual Blog</span>
+              </h1>
+              <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                <span data-lang-only="zh">
+                  悬停专栏卡片可展开 3D 档案叠卡预览；点进专栏可按顺序阅读完整系列文章。
+                </span>
+                <span data-lang-only="en">
+                  Hover column cards for 3D Dossier Fan-Out; click in to read the ordered series.
+                </span>
+              </p>
+            </div>
+            <a
+              href="/columns/"
+              class="text-xs font-mono font-bold text-orange-500 hover:text-orange-600"
+            >
+              / ALL_COLUMNS ({columns.length}) →
+            </a>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-7">
+            {columns.map((col, idx) => (
+              <ColumnDossierCard column={col} index={idx} />
+            ))}
+          </div>
+        </section>
+      )
+    }
+
+    <!-- Filterable Blog Posts Grid -->
+    <section class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="inline-flex rounded-full p-1 bg-white border border-slate-200/90 shadow-sm">
+          <button
+            type="button"
+            data-blog-filter="all"
+            class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white shadow transition cursor-pointer"
+          >
+            <span data-lang-only="zh">全部文章 ({posts.length})</span>
+            <span data-lang-only="en">All Posts ({posts.length})</span>
+          </button>
+          <button
+            type="button"
+            data-blog-filter="column"
+            class="px-3.5 py-1.5 rounded-full text-xs font-bold text-slate-600 hover:text-orange-500 transition cursor-pointer"
+          >
+            <span data-lang-only="zh">专栏连载 ({columnPostCount})</span>
+            <span data-lang-only="en">In Columns ({columnPostCount})</span>
+          </button>
+          <button
+            type="button"
+            data-blog-filter="standalone"
+            class="px-3.5 py-1.5 rounded-full text-xs font-bold text-slate-600 hover:text-orange-500 transition cursor-pointer"
+          >
+            <span data-lang-only="zh">独立随笔 ({standalonePostCount})</span>
+            <span data-lang-only="en">Standalone ({standalonePostCount})</span>
+          </button>
+        </div>
+
+        <span class="text-xs font-mono text-slate-400">
+          MARKDOWN · CO-LOCATED ASSETS · ZH/EN
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {
+          posts.map((post, idx) => (
+            <PostCard post={post} columnMap={columnMap} delayMs={Math.min(idx * 45, 220)} />
+          ))
+        }
+      </div>
+    </section>
+  </div>
+</BaseLayout>

@@ -1,0 +1,91 @@
+---
+import type { BilingualPost, ColumnWithPosts } from '../../lib/content';
+
+interface Props {
+  post: BilingualPost;
+  columnMap: Map<string, ColumnWithPosts>;
+  delayMs?: number;
+}
+
+const { post, columnMap, delayMs = 0 } = Astro.props;
+const col = post.column ? columnMap.get(post.column) : undefined;
+---
+
+<article
+  data-post-kind={col ? 'column' : 'standalone'}
+  style={`--delay: ${delayMs}ms;`}
+  class="wave-item bento-white spotlight-card rounded-3xl p-6 flex flex-col justify-between group"
+>
+  <div>
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div class="flex flex-wrap items-center gap-2">
+        {
+          col ? (
+            <a
+              href={`/columns/${col.slug}/`}
+              class="px-2.5 py-0.5 rounded-full bg-orange-50 border border-orange-200 text-orange-600 text-xs font-bold hover:bg-orange-500 hover:text-white transition"
+            >
+              <span data-lang-only="zh">
+                专栏 · {col.title.zh}
+                {post.columnOrder ? ` #0${post.columnOrder}` : ''}
+              </span>
+              <span data-lang-only="en">
+                Series · {col.title.en}
+                {post.columnOrder ? ` #0${post.columnOrder}` : ''}
+              </span>
+            </a>
+          ) : (
+            <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-xs font-semibold">
+              <span data-lang-only="zh">独立文章</span>
+              <span data-lang-only="en">Standalone</span>
+            </span>
+          )
+        }
+
+        {
+          post.isBilingual ? (
+            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-xs font-mono font-bold">
+              中/EN
+            </span>
+          ) : (
+            <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-xs font-mono">
+              {post.availableLangs[0]?.toUpperCase()}
+            </span>
+          )
+        }
+      </div>
+
+      <time datetime={post.dateStr} class="text-xs font-mono text-slate-400">
+        {post.dateStr}
+      </time>
+    </div>
+
+    <a href={`/blog/${post.slug}/`} class="block">
+      <h3
+        transition:name={`post-heading-${post.slug}`}
+        class="text-base sm:text-lg font-extrabold text-slate-900 group-hover:text-orange-500 transition mb-2 leading-snug"
+      >
+        <span data-lang-only="zh">{post.title.zh}</span>
+        <span data-lang-only="en">{post.title.en}</span>
+      </h3>
+      <p class="text-xs sm:text-sm text-slate-500 leading-relaxed line-clamp-3">
+        <span data-lang-only="zh">{post.summary.zh}</span>
+        <span data-lang-only="en">{post.summary.en}</span>
+      </p>
+    </a>
+  </div>
+
+  <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+    <span>
+      <span data-lang-only="zh">{post.readMinutes.zh} 分钟阅读</span>
+      <span data-lang-only="en">{post.readMinutes.en} min read</span>
+    </span>
+    <a
+      href={`/blog/${post.slug}/`}
+      class="text-orange-500 font-extrabold group-hover:translate-x-1 transition-transform"
+    >
+      <span data-lang-only="zh">阅读全文 →</span>
+      <span data-lang-only="en">Read Post →</span>
+    </a>
+  </div>
+</article>
