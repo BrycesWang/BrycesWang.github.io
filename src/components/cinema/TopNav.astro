@@ -1,0 +1,92 @@
+---
+import { CHAPTERS, SITE_META } from '../../data/site';
+---
+
+<header id="floating-nav" data-surface="dark" data-osc-act="0" data-osc-ink="lacquer" aria-label="主导航">
+  <div class="fnav-stage">
+    <!-- Left: Editorial Brand Crest -->
+    <div class="fnav-left">
+      <button
+        type="button"
+        id="nav-brand-crest"
+        class="fnav-brand"
+        data-jump-target="top"
+        title="返回序幕"
+      >
+        <span class="fnav-brand-row">
+          <span class="fnav-brand-en">{SITE_META.brand}</span>
+          <span class="fnav-brand-dot" aria-hidden="true"></span>
+        </span>
+        <span class="fnav-brand-cn" data-i18n="brand_cn">{SITE_META.brandCn}</span>
+      </button>
+    </div>
+
+    <!-- Center & Right: 6-Chapter Bar + Core Utilities -->
+    <div class="fnav-right">
+      <nav class="fnav-chapters hidden lg:flex" aria-label="章节导航">
+        {
+          CHAPTERS.map((ch) => (
+            <button
+              type="button"
+              id={`nav-${ch.id}`}
+              class="fnav-link"
+              data-jump-target={ch.id}
+            >
+              <span class="fnav-idx" aria-hidden="true">
+                0{ch.index}
+              </span>
+              <span class="fnav-lbl" data-i18n={ch.index === 0 ? 'nav_boot' : `nav_${ch.hash === 'footprints' ? 'life' : ch.hash}`}>
+                {ch.label.zh}
+              </span>
+              <span class="fnav-underline" aria-hidden="true" />
+              <span class="fnav-dot" aria-hidden="true" />
+            </button>
+          ))
+        }
+      </nav>
+
+      <span class="fnav-divider hidden lg:block" aria-hidden="true"></span>
+
+      <div class="fnav-utils">
+        <button
+          type="button"
+          id="btn-global-sound"
+          class="fnav-icon-btn"
+          aria-pressed="true"
+          title="全局音效：开启（点击静音）"
+          aria-label="全局音效：开启（点击静音）"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.65"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M11 5L6 9H2v6h4l5 4V5z" />
+            <path class="sound-wave-on" d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path class="sound-wave-on" d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+            <path class="sound-wave-slash" d="M23 9l-6 6M17 9l6 6" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          id="btn-global-lang"
+          class="fnav-lang-btn"
+          data-lang-mode="zh"
+          title="切换中英双语 / Switch Language"
+          aria-label="切换中英双语"
+        >
+          <span class="lang-opt lang-zh">中</span>
+          <span class="lang-sep" aria-hidden="true">/</span>
+          <span class="lang-opt lang-en">EN</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>

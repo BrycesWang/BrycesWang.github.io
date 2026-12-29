@@ -1,0 +1,16 @@
+---
+/**
+ * Root-mounted 01 Atelier Modals Portal (`#atelier-modals-portal`).
+ * Mount at the end of `<body>` outside `#story-main` so 3D depth-stacking transforms
+ * never trap `position: fixed` backdrops or shared-element flights.
+ */
+import '../../styles/cinema/atelier.css';
+---
+
+<div id="atelier-modals-portal" class="atelier-scope" data-mood="day">
+  <div id="modal-posters" class="at-modal-backdrop" aria-hidden="true"></div>
+  <div id="modal-book" class="at-modal-backdrop" aria-hidden="true"></div>
+  <div id="modal-vinyl" class="at-modal-backdrop" aria-hidden="true"></div>
+  <div id="modal-projector" class="at-modal-backdrop" aria-hidden="true"></div>
+  <div id="atelier-toast" class="atelier-toast" role="status" aria-live="polite"></div>
+</div>

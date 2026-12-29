@@ -1,0 +1,117 @@
+/* ==========================================================================
+   ACT 00: PARTICLE LIGHT-CURTAIN OPENING (.fin-crystal)
+   ========================================================================== */
+
+#hero-scroll-spacer {
+  height: 74vh;
+  width: 100%;
+  pointer-events: none;
+}
+
+#hero-portal-overlay {
+  --fin-cover: 1;
+  --fin-word: 1;
+  --fin-cam: 1;
+  --fin-tone: #f8edd9;
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  overflow: hidden;
+  pointer-events: auto;
+  color: var(--fin-tone);
+  touch-action: pan-y pinch-zoom;
+}
+
+#hero-portal-overlay.passed {
+  pointer-events: none;
+  visibility: hidden;
+}
+
+#hero-portal-overlay #hero-backdrop-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #080c15;
+  will-change: opacity;
+}
+
+#hero-portal-overlay #gl-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Minimal bottom-left engine telemetry (no bottom scroll cue) */
+#hero-portal-overlay #hero-bottom-hud {
+  position: absolute;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  left: var(--fin-gutter);
+  right: var(--fin-gutter);
+  bottom: max(4.5vh, calc(14px + env(safe-area-inset-bottom)));
+  margin: 0;
+  gap: 20px;
+  pointer-events: none;
+}
+
+#hero-bottom-hud > div {
+  border: none !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  min-height: 36px;
+  padding: 0 !important;
+  margin: 0 !important;
+  align-items: center;
+}
+
+#hero-bottom-hud .hero-hud-status {
+  gap: 8px;
+  font-family: var(--fin-mono);
+  font-size: 11px;
+  color: #e8d9b8;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 10px rgba(6, 9, 18, 0.85);
+}
+
+#hero-bottom-hud .hero-hud-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #4fb5a8;
+  flex: none;
+  animation: heroHudPing 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes heroHudPing {
+  75%, 100% {
+    transform: scale(1.75);
+    opacity: 0.25;
+  }
+}
+
+@media (max-width: 740px) {
+  #hero-portal-overlay #hero-bottom-hud {
+    left: 7.4vw;
+    right: 7.4vw;
+  }
+}
+
+@media (max-height: 510px) {
+  #hero-portal-overlay #hero-bottom-hud {
+    bottom: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hero-portal-overlay * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

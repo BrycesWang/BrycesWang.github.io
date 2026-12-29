@@ -1,7 +1,8 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getAllColumnsWithPosts, type ColumnWithPosts } from '../../lib/content';
-import { profile } from '../../data/profile';
+import { SITE_META } from '../../data/site';
+import { assetUrl } from '../../lib/assets';
 
 export async function getStaticPaths() {
   const columns = await getAllColumnsWithPosts();
@@ -17,119 +18,179 @@ interface Props {
 
 const { column } = Astro.props;
 const firstPost = column.posts[0];
+const totalChapters = column.posts.length + column.upcomingChapters.length;
+const spineColor = column.order % 2 === 0 ? 'var(--ed-celadon)' : 'var(--ed-accent)';
 ---
 
 <BaseLayout
-  title={`${column.title.zh} · ${profile.brand}`}
+  title={`${column.title.zh} · ${SITE_META.brand}`}
   description={column.description.en}
   activeSection="columns"
-  telemetry={`/ 003 // SERIES_${column.slug.toUpperCase()}`}
+  telemetry={`/ 002 // SERIES_${column.slug.toUpperCase().slice(0, 14)}`}
 >
   <div class="space-y-8">
-    <div class="flex items-center justify-between gap-2">
-      <a href="/blog/" class="keycap-light px-3.5 py-1.5 rounded-xl text-xs font-bold">
-        ← <span data-lang-only="zh">返回博客与专栏</span><span data-lang-only="en">Back to Blog</span>
-      </a>
-      <span class="text-xs font-mono text-slate-400">
-        / SERIES // {column.slug.toUpperCase()}
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <a href={assetUrl('blog/')} class="folio-ctrl-btn">
+          ← <span data-lang-only="zh">返回纸间博客</span><span data-lang-only="en">Back to Folio</span>
+        </a>
+        <a href={assetUrl('columns/')} class="folio-ctrl-btn">
+          <span data-lang-only="zh">全部专栏</span>
+          <span data-lang-only="en">All Series</span>
+        </a>
+      </div>
+      <span class="text-xs folio-mono" style="color: var(--ed-brass);">
+        {column.code} · {column.slug.toUpperCase()}
       </span>
     </div>
 
-    <!-- Column Hero Studio Banner -->
-    <div class="bento-dark crt-scanlines spotlight-card rounded-3xl p-7 sm:p-9 text-white">
-      <div class="flex flex-wrap items-center gap-2.5 mb-3">
-        <span class="px-3 py-1 rounded-full bg-emerald-400/20 border border-emerald-400/30 text-emerald-300 text-xs font-mono font-bold">
-          <span data-lang-only="zh">系列专栏</span>
-          <span data-lang-only="en">CURATED SERIES</span>
+    <!-- Archival Column Edition Hero -->
+    <section class="folio-series-hero space-y-4" style={`border-left-color: ${spineColor};`}>
+      <div class="flex flex-wrap items-center gap-3 text-xs folio-mono">
+        <span class="font-bold tracking-wider" style={`color: ${spineColor};`}>
+          {column.code}
         </span>
-        <span class="text-xs font-mono text-orange-300">
-          <span data-lang-only="zh">{column.status.zh} · 共 {column.posts.length} 篇</span>
-          <span data-lang-only="en">{column.status.en} · {column.posts.length} Parts</span>
+        <span style="color: var(--ed-ink-muted);">
+          <span data-lang-only="zh">
+            {column.status.zh} · {column.posts.length} 篇已发
+            {column.upcomingChapters.length > 0 ? ` · ${column.upcomingChapters.length} 篇草稿中` : ''}
+          </span>
+          <span data-lang-only="en">
+            {column.status.en} · {column.posts.length} published
+            {column.upcomingChapters.length > 0 ? ` · ${column.upcomingChapters.length} in draft` : ''}
+          </span>
         </span>
       </div>
 
       <h1
         transition:name={`col-heading-${column.slug}`}
-        class="text-2xl sm:text-3xl font-black mb-3"
+        class="folio-serif text-2xl sm:text-3xl font-bold leading-snug"
+        style="color: var(--ed-ink);"
       >
         <span data-lang-only="zh">{column.title.zh}</span>
         <span data-lang-only="en">{column.title.en}</span>
       </h1>
 
-      <p class="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed mb-6">
+      <p class="text-sm sm:text-[0.96rem] max-w-2xl leading-relaxed" style="color: var(--ed-ink-soft);">
         <span data-lang-only="zh">{column.description.zh}</span>
         <span data-lang-only="en">{column.description.en}</span>
       </p>
 
       {
-        firstPost && (
-          <a
-            href={`/blog/${firstPost.slug}/`}
-            class="keycap-mint px-4 py-2.5 rounded-2xl text-xs font-extrabold"
-          >
-            ▶
-            <span data-lang-only="zh">从第 01 篇开始连贯阅读</span>
-            <span data-lang-only="en">Start Reading from Part 01</span>
-          </a>
+        column.tags.length > 0 && (
+          <div class="flex flex-wrap gap-2 pt-1">
+            {column.tags.map((tag) => (
+              <span class="folio-tag-pill">{tag}</span>
+            ))}
+          </div>
         )
       }
-    </div>
 
-    <!-- Connected Ordered Chapters Timeline -->
-    <div class="space-y-3">
-      <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-slate-400">
-        <span data-lang-only="zh">专栏章节顺序清单（共 {column.posts.length} 篇）</span>
-        <span data-lang-only="en">Ordered Series Chapters ({column.posts.length} Parts)</span>
-      </h2>
+      {
+        firstPost && (
+          <div class="pt-2">
+            <a
+              href={assetUrl(`blog/${firstPost.slug}/`)}
+              class="folio-ctrl-btn folio-ctrl-btn--primary px-4 min-h-[42px]"
+            >
+              <span data-lang-only="zh">从第 01 篇开始连贯阅读 →</span>
+              <span data-lang-only="en">Start Reading from Chapter 01 →</span>
+            </a>
+          </div>
+        )
+      }
+    </section>
 
-      <div class="relative pl-4 sm:pl-6 border-l-2 border-dashed border-orange-300/80 space-y-4">
+    <!-- Ordered Syllabus List (Published + Upcoming Drafts) -->
+    <section class="space-y-4">
+      <div class="folio-sub-head">
+        <h2 class="folio-serif text-lg font-bold" style="color: var(--ed-ink);">
+          <span data-lang-only="zh">完整专栏目录（规划共 {totalChapters} 篇）</span>
+          <span data-lang-only="en">Complete Syllabus ({totalChapters} Chapters)</span>
+        </h2>
+        <span class="folio-mono text-xs" style="color: var(--ed-ink-muted);">
+          CH. 01 — 0{totalChapters}
+        </span>
+      </div>
+
+      <div class="space-y-3">
         {
           column.posts.map((post, idx) => (
             <a
-              href={`/blog/${post.slug}/`}
-              style={`--delay: ${Math.min(idx * 65, 220)}ms;`}
-              class="wave-item relative bento-white spotlight-card rounded-3xl p-6 block group"
+              href={assetUrl(`blog/${post.slug}/`)}
+              style={`--delay: ${Math.min(idx * 55, 220)}ms;`}
+              class="wave-item folio-chapter-row group"
             >
-              <span class="absolute -left-[25px] sm:-left-[33px] top-8 w-4 h-4 rounded-full bg-white border-4 border-orange-400 group-hover:scale-125 group-hover:border-emerald-500 transition" />
+              <div
+                class="w-11 h-11 shrink-0 folio-mono font-bold text-xs flex items-center justify-center border"
+                style={`border-color: var(--ed-rule-strong); background: var(--ed-paper); color: ${spineColor};`}
+              >
+                0{post.columnOrder ?? idx + 1}
+              </div>
 
-              <div class="flex items-start gap-4 sm:gap-6">
-                <div class="w-12 h-12 rounded-2xl bg-slate-900 text-emerald-300 font-mono font-black text-sm flex items-center justify-center shrink-0 group-hover:bg-orange-500 group-hover:text-white transition">
-                  0{post.columnOrder ?? idx + 1}
+              <div class="flex-1 min-w-0 space-y-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs folio-mono" style="color: var(--ed-ink-muted);">
+                  <span>
+                    CH. 0{post.columnOrder ?? idx + 1} · {post.dateStr} ·{' '}
+                    <span data-lang-only="zh">约 {post.readMinutes.zh} 分钟</span>
+                    <span data-lang-only="en">~{post.readMinutes.en} min</span>
+                  </span>
+                  {post.isBilingual && (
+                    <span style="color: var(--ed-brass);">中 / EN</span>
+                  )}
                 </div>
 
-                <div class="flex-1 min-w-0">
-                  <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
-                    <span class="text-xs font-mono text-slate-400">
-                      {post.dateStr} ·
-                      <span data-lang-only="zh">{post.readMinutes.zh} 分钟阅读</span>
-                      <span data-lang-only="en">{post.readMinutes.en} min read</span>
-                    </span>
+                <h3
+                  transition:name={`post-heading-${post.slug}`}
+                  class="folio-serif text-base sm:text-lg font-bold leading-snug transition-colors"
+                  style="color: var(--ed-ink);"
+                >
+                  <span data-lang-only="zh">{post.title.zh}</span>
+                  <span data-lang-only="en">{post.title.en}</span>
+                </h3>
 
-                    {post.isBilingual && (
-                      <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-mono font-bold">
-                        中 / EN
-                      </span>
-                    )}
-                  </div>
-
-                  <h3
-                    transition:name={`post-heading-${post.slug}`}
-                    class="text-base sm:text-lg font-extrabold text-slate-900 group-hover:text-orange-500 transition mb-1.5"
-                  >
-                    <span data-lang-only="zh">{post.title.zh}</span>
-                    <span data-lang-only="en">{post.title.en}</span>
-                  </h3>
-
-                  <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
-                    <span data-lang-only="zh">{post.summary.zh}</span>
-                    <span data-lang-only="en">{post.summary.en}</span>
-                  </p>
-                </div>
+                <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--ed-ink-soft);">
+                  <span data-lang-only="zh">{post.summary.zh}</span>
+                  <span data-lang-only="en">{post.summary.en}</span>
+                </p>
               </div>
             </a>
           ))
         }
+
+        {
+          column.upcomingChapters.map((u) => (
+            <div class="folio-chapter-upcoming" aria-disabled="true">
+              <div class="flex items-center gap-4 min-w-0">
+                <div
+                  class="w-11 h-11 shrink-0 folio-mono font-bold text-xs flex items-center justify-center border border-dashed"
+                  style="border-color: var(--ed-rule-strong);"
+                >
+                  {u.num}
+                </div>
+                <div class="min-w-0 space-y-1">
+                  <div class="text-xs folio-mono">
+                    CH. {u.num} ·{' '}
+                    <span data-lang-only="zh">{u.readTime.zh}</span>
+                    <span data-lang-only="en">{u.readTime.en}</span>
+                  </div>
+                  <div class="folio-serif text-base font-bold leading-snug" style="color: var(--ed-ink-soft);">
+                    <span data-lang-only="zh">{u.title.zh}</span>
+                    <span data-lang-only="en">{u.title.en}</span>
+                  </div>
+                </div>
+              </div>
+              <span
+                class="text-xs folio-mono px-2.5 py-1 border border-dashed shrink-0"
+                style="border-color: var(--ed-rule-strong);"
+              >
+                <span data-lang-only="zh">草稿中</span>
+                <span data-lang-only="en">Upcoming</span>
+              </span>
+            </div>
+          ))
+        }
       </div>
-    </div>
+    </section>
   </div>
 </BaseLayout>

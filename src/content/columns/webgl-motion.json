@@ -1,0 +1,31 @@
+{
+  "code": "COLUMN 02",
+  "accent": "#1e9c8e",
+  "title": {
+    "zh": "WebGL 与交互动效工程笔记",
+    "en": "WebGL & Tactile Motion Engineering"
+  },
+  "description": {
+    "zh": "把前端交互当作精密工业设计来打磨：讨论真实弹簧阻尼、GPU 合成层调度、GLSL 粒子场优化，以及何时应当果断“关掉所有动效”。",
+    "en": "Treating frontend interaction like industrial craft: physical spring damping, GPU compositor scheduling, GLSL particle fields, and knowing exactly when to turn motion completely off."
+  },
+  "status": {
+    "zh": "连载中",
+    "en": "Ongoing"
+  },
+  "order": 2,
+  "tags": ["WebGL2", "GLSL", "Spring Physics", "60fps"],
+  "upcomingChapters": [
+    {
+      "num": "02",
+      "title": {
+        "zh": "Instanced Buffer 与 Curl Noise：在浏览器里稳跑 98,304 颗晶体粒子",
+        "en": "Instanced Buffers & Curl Noise: Holding 60fps with 98,304 Crystalline Particles"
+      },
+      "readTime": {
+        "zh": "草稿打磨中",
+        "en": "Draft in progress"
+      }
+    }
+  ]
+}

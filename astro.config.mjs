@@ -2,7 +2,7 @@ import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  site: 'https://yourname.github.io',
+  site: 'https://bryceswang.github.io',
   base: '/',
   output: 'static',
   devToolbar: {

@@ -1,0 +1,84 @@
+---
+/**
+ * ACT 01: Virtual Atelier (阁楼书房)
+ * Renders `<section id="sec-home">` and the interactive WebGL/Canvas2D study stage.
+ * - Lighting mood follows visitor's local time automatically (no manual mood/DoF bar)
+ * - Depth of Field is permanently enabled
+ * - Composed below fixed top navigation so the three wall posters sit with generous headroom
+ * - Scrolling downward smoothly reveals the three wall posters and transitions into 02 Blog
+ */
+import '../../styles/cinema/atelier.css';
+import AtelierModalsPortal from './AtelierModalsPortal.astro';
+
+interface Props {
+  includePortal?: boolean;
+}
+
+const { includePortal = false } = Astro.props;
+---
+
+<section
+  id="sec-home"
+  class="story-section"
+  data-code="001"
+  data-name="OVERVIEW"
+  data-surface="dark"
+  data-hash="home"
+  data-mood="day"
+>
+  <div class="story-shell room-shell">
+    <div class="seam-glow" aria-hidden="true"></div>
+
+    <div id="atelier-app" class="atelier-app atelier-scope" data-mood="day">
+      <canvas id="atelier-canvas" aria-label="01 Virtual Atelier 3D Room"></canvas>
+      <canvas id="prop-fx-canvas" class="prop-fx-canvas" aria-hidden="true"></canvas>
+
+      <div id="spatial-stage" class="spatial-stage" aria-label="Interactive Atelier Stage">
+        <div id="floor-ripple" class="floor-ripple" aria-hidden="true"></div>
+        <div id="alex-shadow" class="alex-shadow" aria-hidden="true"></div>
+        <div id="alex-wrap" class="alex-wrap" data-mood="day" aria-hidden="true">
+          <img id="alex-idle-img" class="alex-sprite alex-sprite-idle" alt="" draggable="false" />
+          <img id="alex-walk-img" class="alex-sprite alex-sprite-walk" alt="" draggable="false" />
+        </div>
+        <div id="hotspot-layer" class="hotspot-layer"></div>
+        <button type="button" id="at-mobile-pan-left" class="at-mobile-pan-cue is-left" aria-hidden="true">
+          ‹ 书桌精装书
+        </button>
+        <button type="button" id="at-mobile-pan-right" class="at-mobile-pan-cue is-right" aria-hidden="true">
+          16mm 放映机 ›
+        </button>
+      </div>
+
+      <nav id="story-rail" class="story-rail is-visible" aria-label="Atelier Story Progress">
+        <button type="button" class="rail-dot" data-rail="boot" aria-label="Boot"></button>
+        <button type="button" class="rail-dot is-active" data-rail="room" aria-label="Room"></button>
+        <button type="button" class="rail-dot" data-rail="book" aria-label="Book"></button>
+        <button type="button" class="rail-dot" data-rail="vinyl" aria-label="Vinyl"></button>
+        <button type="button" class="rail-dot" data-rail="projector" aria-label="Projector"></button>
+        <button type="button" class="rail-dot" data-rail="posters" aria-label="Posters"></button>
+      </nav>
+
+      <nav id="atelier-dock" class="atelier-dock is-visible" aria-label="Corner Navigation">
+        <div class="dock-bar">
+          <button type="button" class="dock-btn" data-dock-action="book" data-i18n="navBook">
+            藏书
+          </button>
+          <button type="button" class="dock-btn" data-dock-action="vinyl" data-i18n="navVinyl">
+            黑胶
+          </button>
+          <button type="button" class="dock-btn" data-dock-action="projector" data-i18n="navProjector">
+            放映机
+          </button>
+          <button type="button" class="dock-btn" data-dock-action="posters" data-i18n="navPosters">
+            海报
+          </button>
+          <button type="button" class="dock-btn is-active" data-dock-action="reset" data-i18n="navReset">
+            全景
+          </button>
+        </div>
+      </nav>
+    </div>
+  </div>
+</section>
+
+{includePortal && <AtelierModalsPortal />}

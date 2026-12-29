@@ -1,0 +1,73 @@
+---
+import { SITE_META } from '../data/site';
+import { assetUrl } from '../lib/assets';
+import '../styles/cinema/tokens.css';
+import '../styles/cinema/nav.css';
+import '../styles/cinema/cuts.css';
+import '../styles/cinema/opening.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = SITE_META.title.zh,
+  description = SITE_META.description.zh,
+} = Astro.props;
+
+const canonicalURL = new URL(
+  Astro.url.pathname,
+  Astro.site ?? 'https://bryceswang.github.io'
+).toString();
+---
+
+<!doctype html>
+<html lang="zh-CN" data-lang="zh">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <link rel="icon" type="image/svg+xml" href={assetUrl('favicon.svg')} />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="author" content="Chenyu Wang" />
+    <meta property="og:site_name" content="Chenyu Wang" />
+    <link rel="canonical" href={canonicalURL} />
+    <meta property="og:url" content={canonicalURL} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+
+    <!-- Synchronous Zero-Flash Language & Quality Boot (No ClientRouter on Cinema Home) -->
+    <script is:inline>
+      (function () {
+        try {
+          var params = new URLSearchParams(window.location.search);
+          var q = params.get('lang');
+          var saved = localStorage.getItem('site-lang');
+          var lang = q === 'en' || q === 'zh' ? q : saved === 'en' ? 'en' : 'zh';
+          document.documentElement.dataset.lang = lang;
+          document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+          window.siteLang = lang;
+
+          var mem = navigator.deviceMemory || 8;
+          var cores = navigator.hardwareConcurrency || 8;
+          var quality =
+            mem <= 4 || cores <= 4
+              ? 'low'
+              : window.innerWidth < 800 ||
+                  (window.matchMedia && window.matchMedia('(pointer:coarse)').matches)
+                ? 'medium'
+                : 'high';
+          document.documentElement.dataset.finQuality = quality;
+        } catch (_e) {
+          document.documentElement.dataset.lang = 'zh';
+          document.documentElement.lang = 'zh-CN';
+          window.siteLang = 'zh';
+        }
+      })();
+    </script>
+  </head>
+
+  <body>
+    <slot />
+  </body>
+</html>

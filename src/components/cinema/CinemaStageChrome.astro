@@ -1,0 +1,39 @@
+---
+/**
+ * Global Cinema Stage Chrome:
+ * - Standalone isolation mode exit & prev/next control bar (#standalone-exit-bar)
+ * - Cinema transition film overlay mount point (#osc-film, populated by director.ts)
+ */
+---
+
+<div id="standalone-exit-bar" data-surface="light" role="region" aria-label="独立页模式控制栏">
+  <button type="button" id="btn-exit-standalone" class="solo-btn solo-btn-exit">
+    <span data-i18n="exit_standalone">← 返回五篇章长卷</span>
+  </button>
+
+  <span class="solo-divider" aria-hidden="true"></span>
+
+  <span id="standalone-page-indicator" class="solo-status">01 / 05 · OVERVIEW</span>
+
+  <span class="solo-divider" aria-hidden="true"></span>
+
+  <button
+    type="button"
+    id="btn-standalone-prev"
+    class="solo-btn solo-btn-step"
+    title="切换到上一独立页"
+  >
+    <span data-i18n="prev_page">← 上一篇章</span>
+  </button>
+
+  <button
+    type="button"
+    id="btn-standalone-next"
+    class="solo-btn solo-btn-step"
+    title="切换到下一独立页"
+  >
+    <span data-i18n="next_page">下一篇章 →</span>
+  </button>
+</div>
+
+<div id="osc-film" aria-hidden="true"></div>

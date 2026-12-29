@@ -1,0 +1,40 @@
+---
+/**
+ * ACT 00: Particle Light-Curtain Opening (.fin-crystal)
+ * - Particle opening only (no Studio mode switch, no bottom scroll cue)
+ * - Probes fixed owner photo path `public/assets/opening/hero-photo.{jpg,jpeg,png,webp}`
+ *   via Vite's build/dev glob; falls back to the built-in procedural particle canvas when absent.
+ */
+import { ASSET_MANIFEST } from '../../data/site';
+import { assetUrl } from '../../lib/assets';
+
+const existingOpeningPhotos = new Set(
+  Object.keys(import.meta.glob('/public/assets/opening/hero-photo.{jpg,jpeg,png,webp}')).map((k) =>
+    k.replace(/^\/public\//, '')
+  )
+);
+const matchedPhoto = ASSET_MANIFEST.opening.heroPhotoCandidates.find((relPath) =>
+  existingOpeningPhotos.has(relPath)
+);
+const heroPhotoUrl = matchedPhoto ? assetUrl(matchedPhoto) : '';
+---
+
+<div
+  id="hero-portal-overlay"
+  class="fin-crystal"
+  data-hero-photo={heroPhotoUrl}
+  data-hero-photo-path="public/assets/opening/hero-photo.jpg"
+>
+  <div id="hero-backdrop-veil"></div>
+  <canvas id="gl-canvas" aria-hidden="true"></canvas>
+
+  <div id="hero-bottom-hud">
+    <div class="hidden sm:flex hero-hud-status">
+      <span class="hero-hud-dot" aria-hidden="true"></span>
+      <span id="hud-mode">ENGINE 01 CRYSTAL · 98K PARTICLES</span>
+    </div>
+  </div>
+</div>
+
+<!-- Zero-Black-Gap Opening Scroll Spacer -->
+<div id="hero-scroll-spacer"></div>

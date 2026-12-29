@@ -6,11 +6,33 @@ dist/
 node_modules/
 
 # logs & env
+*.log
 npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 .env
 .env.*
 !.env.example
 
+# backup, temp & local verification artifacts
+*.bak
+*.bak*
+*.tmp
+*.swp
+*.swo
+*~
+tmp/
+temp/
+screenshots/
+.playwright/
+playwright-report/
+test-results/
+*-screenshot.png
+debug-*.png
+verify-*.png
+
 # OS
 .DS_Store
 Thumbs.db
+desktop.ini

@@ -1,0 +1,180 @@
+---
+import { GALLERY_I18N, PERSONAL_ASSET_MANAGER } from '../../data/projects';
+import { assetUrl } from '../../lib/assets';
+
+const project = PERSONAL_ASSET_MANAGER;
+const zhCopy = GALLERY_I18N.zh;
+const posterUrl = assetUrl(project.videoPoster);
+---
+
+<div
+  id="shop-detail-modal"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="shop-modal-title"
+  aria-hidden="true"
+  data-gallery-light="day"
+  data-case={project.id}
+>
+  <div class="shop-modal-backdrop" data-modal-dismiss="true"></div>
+  <div class="shop-modal-panel">
+    <header class="shop-modal-head">
+      <div class="shop-modal-head-left">
+        <div id="shop-modal-thumb" aria-hidden="true"></div>
+        <div class="shop-modal-head-text">
+          <div class="shop-modal-meta-row">
+            <span id="shop-modal-seal">NO.{project.code}</span>
+            <span id="shop-modal-stars">{project.badgeChip.zh}</span>
+            <span id="shop-modal-cat">{project.cat.zh}</span>
+          </div>
+          <h3 id="shop-modal-title">{project.title.zh}</h3>
+        </div>
+      </div>
+
+      <div class="shop-modal-controls">
+        <button
+          type="button"
+          id="shop-modal-close"
+          aria-label={zhCopy.closeModalLabel}
+          title={zhCopy.closeModalTitle}
+        >
+          ✕
+        </button>
+      </div>
+    </header>
+
+    <div class="shop-modal-body">
+      <!-- Click-to-Load External Video Platform Facade (Zero Third-Party Script / Iframe Preload) -->
+      <div
+        id="shop-modal-video-stage"
+        class="pam-video-stage"
+        role="region"
+        aria-label="Personal Asset Manager Launch Film"
+        data-embed-url={project.videoEmbedUrl}
+        data-platform-url={project.videoPlatformUrl}
+        data-poster={posterUrl}
+      >
+        <img
+          id="pam-video-poster"
+          class="pam-video-poster"
+          width="1920"
+          height="1080"
+          loading="lazy"
+          decoding="async"
+          alt={project.title.zh}
+        />
+
+        <!-- Dynamic responsive 16:9 iframe mounts here strictly on user click, unmounts on modal close -->
+        <div id="pam-video-embed-slot" class="pam-video-embed-slot" aria-live="polite"></div>
+
+        <!-- Apple Minimalist Frosted-Glass Play Facade -->
+        <button
+          type="button"
+          id="pam-video-play-overlay"
+          class="pam-video-play-overlay"
+          aria-label={zhCopy.videoPlayCta}
+        >
+          <span class="pam-play-badge" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8.5 5.6v12.8l10.8-6.4-10.8-6.4z" />
+            </svg>
+          </span>
+          <span class="pam-play-copy">
+            <span class="pam-play-platform" id="pam-video-platform-chip">
+              {project.videoPlatformLabel.zh}
+            </span>
+            <strong id="pam-video-play-label">{zhCopy.videoPlayCta}</strong>
+            <small id="pam-video-meta">{zhCopy.videoMeta}</small>
+          </span>
+        </button>
+
+        <!-- Graceful Bilingual Pending-Embed Notice (shown only when videoEmbedUrl is empty) -->
+        <div
+          id="pam-video-pending-notice"
+          class="pam-video-pending-notice"
+          role="status"
+          aria-live="polite"
+          hidden
+        >
+          <div class="pam-pending-card">
+            <div class="pam-pending-head">
+              <span class="pam-pending-dot" aria-hidden="true"></span>
+              <span id="pam-pending-platform-label">{project.videoPlatformLabel.zh}</span>
+            </div>
+            <h4 id="pam-pending-title">{zhCopy.videoPendingTitle}</h4>
+            <p id="pam-pending-body">{zhCopy.videoPendingBody}</p>
+            <div class="pam-pending-actions">
+              <a
+                id="pam-pending-external-link"
+                class="pam-external-link"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                hidden
+              >
+                {zhCopy.videoWatchExternal}
+              </a>
+              <button type="button" id="pam-pending-close-btn" class="pam-pending-close-btn">
+                {zhCopy.videoPendingClose}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pam-video-kicker" id="pam-video-kicker">{zhCopy.videoKicker}</div>
+
+        <a
+          id="pam-video-external-corner"
+          class="pam-video-external-corner"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          hidden
+        >
+          {zhCopy.videoWatchExternal}
+        </a>
+      </div>
+
+      <div id="shop-modal-blueprint" aria-label="System Architecture">
+        <span class="shop-blueprint-tag">{zhCopy.blueprintTag}</span>
+        <span class="shop-blueprint-spec">{project.blueprint.zh}</span>
+      </div>
+
+      <!-- Three Core Value Pillars -->
+      <section class="pam-values-block" aria-labelledby="shop-modal-values-label">
+        <h4 id="shop-modal-values-label" class="shop-section-kicker">
+          {zhCopy.valuesLabel}
+        </h4>
+        <div id="pam-value-pillars" class="pam-value-pillars"></div>
+      </section>
+
+      <div class="shop-modal-dossier">
+        <div class="shop-dossier-left">
+          <p id="shop-modal-desc">{project.fullDesc.zh}</p>
+          <div>
+            <h4 id="shop-modal-highlights-label" class="shop-section-kicker">
+              {zhCopy.painPointsLabel}
+            </h4>
+            <ul id="shop-modal-highlights"></ul>
+          </div>
+        </div>
+
+        <div class="shop-dossier-right">
+          <div>
+            <div id="shop-modal-metrics"></div>
+            <div class="shop-modal-stack-wrap">
+              <h4 id="shop-modal-stack-label" class="shop-section-kicker">
+                {zhCopy.stackLabel}
+              </h4>
+              <div id="shop-modal-stack"></div>
+            </div>
+          </div>
+
+          <div class="shop-modal-footer-btns">
+            <button type="button" id="shop-modal-secondary-cta">{zhCopy.replayFilmBtn}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

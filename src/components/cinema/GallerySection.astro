@@ -1,0 +1,127 @@
+---
+import { ASSET_MANIFEST } from '../../data/site';
+import { EXPLODED_LAYERS, GALLERY_I18N, PERSONAL_ASSET_MANAGER } from '../../data/projects';
+import { assetUrl } from '../../lib/assets';
+import '../../styles/cinema/gallery.css';
+
+const dayBgUrl = assetUrl(ASSET_MANIFEST.gallery.museumDay);
+const nightBgUrl = assetUrl(ASSET_MANIFEST.gallery.museumNight);
+const galleryBgStyle = `--gallery-bg-day: url("${dayBgUrl}"); --gallery-bg-night: url("${nightBgUrl}");`;
+
+const project = PERSONAL_ASSET_MANAGER;
+const zhCopy = GALLERY_I18N.zh;
+---
+
+<section
+  id="sec-projects"
+  class="story-section is-atelier-painted is-single-exhibit"
+  data-code="003"
+  data-name="PROJECTS"
+  data-surface="dark"
+  data-hash="projects"
+  data-gallery-light="day"
+  data-gallery-piece={project.code}
+  style={galleryBgStyle}
+>
+  <div class="story-shell shop-shell">
+    <div class="seam-glow" aria-hidden="true"></div>
+
+    <!-- 3D MUSEUM DISPLAY CABINET ONLY (#proj-route-atelier) -->
+    <div id="proj-route-atelier" class="proj-route-atelier">
+      <div class="flight vault" data-world="vault" aria-hidden="true">
+        <div class="painting">
+          <div class="view gallery-view"></div>
+        </div>
+        <div class="falloff"></div>
+        <div class="volume"></div>
+        <div class="contact"></div>
+      </div>
+
+      <!-- Architectural 4-Layer Exploded Axonometric Callouts (L1-L4) -->
+      <div class="pam-explode-callouts" id="pam-explode-callouts" aria-hidden="true">
+        {
+          EXPLODED_LAYERS.map((layer) => (
+            <div class="pam-callout" data-layer-id={layer.id}>
+              <span class="pam-callout-dot" />
+              <span class="pam-callout-line" />
+              <div class="pam-callout-card">
+                <span class="pam-callout-code">
+                  {layer.code} {layer.enTitle}
+                </span>
+                <span
+                  class="pam-callout-sub"
+                  data-zh={layer.zhSub}
+                  data-en={layer.enSub}
+                >
+                  {layer.zhSub}
+                </span>
+              </div>
+            </div>
+          ))
+        }
+      </div>
+
+      <div class="air-copy exhibit-copy" aria-live="polite" aria-atomic="true">
+        <div class="folio-label">
+          <i></i>
+          <span data-zh={GALLERY_I18N.zh.folioLabel} data-en={GALLERY_I18N.en.folioLabel}>
+            {zhCopy.folioLabel}
+          </span>
+          <span id="air-index">{project.badgeChip.zh}</span>
+        </div>
+
+        <h2 id="air-name">{project.displayName.zh}</h2>
+        <p id="air-kind">{project.menuBrief.zh}</p>
+        <p class="air-lede" id="air-text">{project.spotSummary.zh}</p>
+
+        <div id="air-spec">
+          {project.spotSpecs.zh.map((spec) => <span>{spec}</span>)}
+        </div>
+
+        <div class="air-actions">
+          <button
+            type="button"
+            class="air-btn golden"
+            data-act="video"
+            data-zh={GALLERY_I18N.zh.watchFilmBtn}
+            data-en={GALLERY_I18N.en.watchFilmBtn}
+          >
+            {zhCopy.watchFilmBtn}
+          </button>
+          <button
+            type="button"
+            class="air-btn"
+            data-act="open"
+            data-zh={GALLERY_I18N.zh.openDossierBtn}
+            data-en={GALLERY_I18N.en.openDossierBtn}
+          >
+            {zhCopy.openDossierBtn}
+          </button>
+          <button
+            type="button"
+            class="air-btn"
+            data-act="split"
+            aria-pressed="false"
+            data-zh={GALLERY_I18N.zh.explodeBtn}
+            data-en={GALLERY_I18N.en.explodeBtn}
+          >
+            {zhCopy.explodeBtn}
+          </button>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="grab exhibit-grab"
+        data-act="split"
+        aria-pressed="false"
+        aria-describedby="gallery-cue"
+        aria-label={`${project.plaqueHint.zh} · ${zhCopy.liveHint}`}
+      ></button>
+
+      <div class="maker-note" id="gallery-cue">
+        <span>{project.plaqueHint.zh}　/　{zhCopy.liveHint}</span>
+      </div>
+    </div>
+  </div>
+</section>

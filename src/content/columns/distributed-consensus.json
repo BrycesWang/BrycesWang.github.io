@@ -1,0 +1,31 @@
+{
+  "code": "COLUMN 01",
+  "accent": "#d94832",
+  "title": {
+    "zh": "分布式系统与共识引擎实战",
+    "en": "Distributed Systems & Consensus in Practice"
+  },
+  "description": {
+    "zh": "不背诵论文公式，而是用“故障反例 + 可运行的 Rust 状态机”从零推导分布式共识的每一道安全护栏。每篇都与 MiniRaft-RS 仓库代码逐行对应。",
+    "en": "Instead of reciting dry proofs, this series derives every distributed consensus safety guard from concrete failure counterexamples and runnable Rust state machines paired with MiniRaft-RS."
+  },
+  "status": {
+    "zh": "连载中",
+    "en": "Ongoing"
+  },
+  "order": 1,
+  "tags": ["Rust", "Raft", "DST", "WAL Pipeline"],
+  "upcomingChapters": [
+    {
+      "num": "03",
+      "title": {
+        "zh": "无锁 ReadIndex 与 LeaseRead：线性一致读的性能边界",
+        "en": "Lock-Free ReadIndex & LeaseRead: Latency Bounds of Linearizable Reads"
+      },
+      "readTime": {
+        "zh": "草稿打磨中",
+        "en": "Draft in progress"
+      }
+    }
+  ]
+}

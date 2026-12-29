@@ -1,0 +1,111 @@
+---
+import { assetUrl } from '../../lib/assets';
+
+const blogIndexHref = assetUrl('blog/');
+---
+
+<!-- Chapter 002 Root-Mounted Modals & Shared-Element Flight Portal -->
+<div
+  id="reader-modal"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="reader-article-title"
+  aria-hidden="true"
+  data-theme="paper"
+>
+  <header class="reader-topbar">
+    <div class="jr-bar-left">
+      <button type="button" id="reader-close-btn" class="reader-ctrl-btn" data-jr-close>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 12H4m6.5-6.5L4 12l6.5 6.5"></path>
+        </svg>
+        <span>返回</span>
+      </button>
+      <span id="reader-breadcrumb"></span>
+    </div>
+    <div class="jr-bar-right">
+      <span id="jr-progress-num" class="jr-progress-num" aria-hidden="true">0%</span>
+      <a
+        id="reader-permalink-btn"
+        class="reader-ctrl-btn reader-permalink-btn"
+        href={blogIndexHref}
+        title="在独立文章页打开"
+        aria-label="在独立文章页打开"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M14 4h6v6M10 14 20 4M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"></path>
+        </svg>
+        <span id="reader-permalink-label">独立页</span>
+      </a>
+      <button id="jr-index" type="button" class="reader-ctrl-btn" aria-expanded="false" aria-controls="jr-toc">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8.5 6.5h12M8.5 12h12M8.5 17.5h12M3.5 6.5h1.5M3.5 12h1.5M3.5 17.5h1.5"></path>
+        </svg>
+        <span>目录</span>
+      </button>
+      <div class="reader-lang-group" role="group">
+        <button type="button" id="reader-lang-zh" class="reader-lang-pill" data-jr-lang="zh" lang="zh-CN">中文</button>
+        <button type="button" id="reader-lang-en" class="reader-lang-pill" data-jr-lang="en" lang="en">EN</button>
+      </div>
+      <button type="button" id="reader-theme-btn" class="reader-ctrl-btn" data-jr-theme>
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="jr-moon">
+          <path d="M19.8 14.9A8.8 8.8 0 0 1 9.1 4.2a8.8 8.8 0 1 0 10.7 10.7Z"></path>
+        </svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="jr-sun">
+          <circle cx="12" cy="12" r="4.3"></circle>
+          <path d="M12 2v2.6m0 14.8V22M2 12h2.6m14.8 0H22M4.9 4.9l1.8 1.8m10.6 10.6 1.8 1.8M4.9 19.1l1.8-1.8m10.6-10.6 1.8-1.8"></path>
+        </svg>
+        <span id="reader-theme-label">夜间</span>
+      </button>
+    </div>
+    <div class="reader-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div id="reader-progress-fill" class="reader-progress-fill"></div>
+    </div>
+  </header>
+  <div class="jr-stage">
+    <nav id="jr-toc" hidden></nav>
+    <div id="reader-scroll-pane" class="reader-scroll-pane" tabindex="0">
+      <article class="reader-measure">
+        <header class="jr-head">
+          <div id="reader-meta-strip"></div>
+          <h1 id="reader-article-title" class="reader-title" tabindex="-1"></h1>
+          <p id="reader-article-lead"></p>
+          <figure id="jr-cover" class="jr-cover"></figure>
+        </header>
+        <div id="reader-article-body" class="reader-prose"></div>
+        <footer id="reader-article-footer"></footer>
+      </article>
+    </div>
+  </div>
+</div>
+
+<div
+  id="info-modal"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="info-modal-title"
+  aria-hidden="true"
+>
+  <div id="info-modal-panel" class="info-modal-panel" data-kind="column">
+    <div class="info-modal-header">
+      <div class="info-modal-head-copy">
+        <div id="info-modal-kicker"></div>
+        <h3 id="info-modal-title"></h3>
+      </div>
+      <button
+        type="button"
+        id="info-modal-close-btn"
+        class="info-modal-close"
+        data-info-close
+        aria-label="Close modal"
+      >
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M3.5 3.5l9 9M12.5 3.5l-9 9"></path>
+        </svg>
+      </button>
+    </div>
+    <div id="info-modal-body"></div>
+  </div>
+</div>
+
+<div id="j-flight-layer" aria-hidden="true" hidden></div>

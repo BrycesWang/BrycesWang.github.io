@@ -1,0 +1,3230 @@
+/* ==========================================================================
+   01 ATELIER (阁楼书房) — Strictly Scoped Chapter Stylesheet
+   Scope: #sec-home, #atelier-app, #atelier-modals-portal, body.room-modal-open
+   ========================================================================== */
+
+/* ---------- 1. Base Spatial Stage, Character, Hotspots & Modal Primitives ---------- */
+:where(#atelier-app, #atelier-modals-portal) {
+  --linen: #F2EBE0;
+  --linen-soft: #E8DFD1;
+  --walnut: #2A1F18;
+  --walnut-deep: #1A130F;
+  --brass: #C9A46A;
+  --brass-bright: #DFBE86;
+  --amber: #E29E48;
+  --slate: #121824;
+  --ink: #2B211A;
+  --ink-muted: #6C5D50;
+
+  --glass-bg: rgba(246, 240, 230, 0.72);
+  --glass-border: rgba(164, 134, 92, 0.28);
+  --glass-text: #2A1F18;
+  --glass-muted: #6B5B4D;
+
+  --font-serif: 'Iowan Old Style', 'Baskerville', 'Palatino Linotype', 'Songti SC', 'STSong', Georgia, serif;
+  --font-sans: 'SF Pro Text', 'Segoe UI Variable', 'PingFang SC', 'Microsoft YaHei UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', 'SF Mono', Consolas, monospace;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+:where(#atelier-app, #atelier-modals-portal)[data-mood="night"], :where(#atelier-app, #atelier-modals-portal) [data-mood="night"], :where(#atelier-app, #atelier-modals-portal)[data-mood="dusk"], :where(#atelier-app, #atelier-modals-portal) [data-mood="dusk"] {
+  --glass-bg: rgba(24, 20, 19, 0.72);
+  --glass-border: rgba(201, 164, 106, 0.28);
+  --glass-text: #F2EBE0;
+  --glass-muted: #B8A896;
+}
+:where(#atelier-app, #atelier-modals-portal), :where(#atelier-app, #atelier-modals-portal) *, :where(#atelier-app, #atelier-modals-portal)::before, :where(#atelier-app, #atelier-modals-portal) *::before, :where(#atelier-app, #atelier-modals-portal)::after, :where(#atelier-app, #atelier-modals-portal) *::after {
+  box-sizing: border-box;
+}
+:where(#atelier-app, #atelier-modals-portal) button, :where(#atelier-app, #atelier-modals-portal) input, :where(#atelier-app, #atelier-modals-portal) textarea {
+  font-family: inherit;
+}
+:where(#atelier-app, #atelier-modals-portal) button {
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  color: inherit;
+  transition: transform 150ms var(--ease-out), background-color 180ms ease, border-color 180ms ease, opacity 180ms ease;
+}
+:where(#atelier-app, #atelier-modals-portal) button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+:where(#atelier-app, #atelier-modals-portal) button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+:where(#atelier-app, #atelier-modals-portal) button:focus-visible, :where(#atelier-app, #atelier-modals-portal) a:focus-visible, :where(#atelier-app, #atelier-modals-portal) textarea:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+:where(#atelier-app, #atelier-modals-portal).atelier-app, :where(#atelier-app, #atelier-modals-portal) .atelier-app {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #1B1512;
+  color: var(--glass-text);
+}
+:where(#atelier-app, #atelier-modals-portal) #atelier-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+:where(#atelier-app, #atelier-modals-portal) .prop-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 4;
+}
+:where(#atelier-app, #atelier-modals-portal) .spatial-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  cursor: pointer;
+  transition: opacity 380ms var(--ease-out), filter 420ms var(--ease-out);
+}
+:where(#atelier-app, #atelier-modals-portal) .spatial-stage.is-booting {
+  pointer-events: none;
+  filter: blur(5px);
+  opacity: 0.36;
+}
+:where(#atelier-app, #atelier-modals-portal) .spatial-stage.is-modal-open {
+  pointer-events: none;
+}
+:where(#atelier-app, #atelier-modals-portal) .floor-ripple {
+  position: absolute;
+  width: 58px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(226, 184, 118, 0.85);
+  box-shadow: 0 0 14px rgba(226, 158, 72, 0.35);
+  transform: translate(-50%, -50%) scale(0.35);
+  opacity: 0;
+  pointer-events: none;
+}
+:where(#atelier-app, #atelier-modals-portal) .floor-ripple.active {
+  animation: floorRippleAnim 680ms var(--ease-out) forwards;
+}
+@keyframes floorRippleAnim {
+  0% { opacity: 0.92; transform: translate(-50%, -50%) scale(0.32); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.65); }
+}
+:where(#atelier-app, #atelier-modals-portal) .alex-shadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center,
+    rgba(24, 14, 8, 0.78) 0%,
+    rgba(24, 14, 8, 0.40) 46%,
+    rgba(24, 14, 8, 0) 76%);
+  filter: blur(2.5px);
+  pointer-events: none;
+  z-index: 6;
+  will-change: transform, width, height, opacity;
+}
+:where(#atelier-app, #atelier-modals-portal) .alex-wrap {
+  position: absolute;
+  left: 0;
+  top: 0;
+  aspect-ratio: 512 / 768;
+  pointer-events: none;
+  z-index: 8;
+  will-change: transform, height;
+  transition: filter 420ms ease, opacity 280ms ease;
+}
+:where(#atelier-app, #atelier-modals-portal) .alex-wrap[data-mood="day"] {
+  filter: brightness(0.99) contrast(1.02) saturate(1.01) drop-shadow(0 6px 10px rgba(32, 20, 10, 0.16));
+}
+:where(#atelier-app, #atelier-modals-portal) .alex-wrap[data-mood="dusk"] {
+  filter: brightness(0.88) contrast(1.04) sepia(0.22) saturate(1.16) drop-shadow(0 8px 14px rgba(30, 15, 7, 0.34));
+}
+:where(#atelier-app, #atelier-modals-portal) .alex-wrap[data-mood="night"] {
+  filter: brightness(0.68) contrast(1.10) sepia(0.20) saturate(0.96) drop-shadow(0 0 12px rgba(255, 192, 102, 0.16)) drop-shadow(0 12px 20px rgba(5, 6, 12, 0.62));
+}
+:where(#atelier-app, #atelier-modals-portal) .spatial-stage.is-modal-open .alex-wrap, :where(#atelier-app, #atelier-modals-portal) .spatial-stage.is-modal-open .alex-shadow {
+  opacity: 0.52;
+}
+:where(#atelier-app, #atelier-modals-portal) .alex-sprite {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform-origin: center 94%;
+  transition: opacity 90ms linear;
+  pointer-events: none;
+  image-rendering: auto;
+}
+:where(#atelier-app, #atelier-modals-portal) .alex-sprite-walk {
+  opacity: 0;
+}
+:where(#atelier-app, #atelier-modals-portal) .hotspot-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+}
+:where(#atelier-app, #atelier-modals-portal) .hotspot-zone {
+  position: absolute;
+  pointer-events: auto;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: border-color 220ms var(--ease-out), box-shadow 220ms var(--ease-out), background-color 220ms var(--ease-out);
+}
+:where(#atelier-app, #atelier-modals-portal) .hotspot-pin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 7px;
+  border-radius: 999px;
+  background: rgba(24, 17, 13, 0.56);
+  border: 1px solid rgba(223, 190, 134, 0.44);
+  color: #F6EFE2;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  opacity: 0.78;
+  transition: transform 200ms var(--ease-out), opacity 200ms ease, background-color 200ms ease, border-color 200ms ease;
+}
+:where(#atelier-app, #atelier-modals-portal) .hotspot-poster .hotspot-pin {
+  top: auto !important;
+  bottom: 8px;
+  transform: translate(-50%, 0);
+  opacity: 0.82;
+}
+:where(#atelier-app, #atelier-modals-portal) .hotspot-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brass-bright);
+  box-shadow: 0 0 0 3px rgba(201, 164, 106, 0.26);
+  flex-shrink: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+:where(#atelier-app, #atelier-modals-portal) .hotspot-zone:hover {
+    border-color: rgba(223, 190, 134, 0.56);
+    background-color: rgba(226, 184, 118, 0.06);
+    box-shadow: inset 0 0 22px rgba(226, 184, 118, 0.14);
+  }
+:where(#atelier-app, #atelier-modals-portal) .hotspot-zone:hover .hotspot-pin {
+    opacity: 1;
+    transform: translate(-50%, -56%) scale(1.04);
+    background: rgba(26, 19, 15, 0.84);
+    border-color: rgba(223, 190, 134, 0.82);
+  }
+}
+:where(#atelier-app, #atelier-modals-portal) .boot-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  text-align: center;
+  background: radial-gradient(circle at 50% 44%,
+    rgba(242, 228, 202, 0.36) 0%,
+    rgba(32, 24, 19, 0.62) 58%,
+    rgba(16, 12, 10, 0.84) 100%);
+  color: #F5EFE4;
+  transition: opacity 240ms linear;
+  will-change: opacity, transform;
+}
+:where(#atelier-app, #atelier-modals-portal) .boot-overlay.is-hidden {
+  pointer-events: none;
+  visibility: hidden;
+}
+:where(#atelier-app, #atelier-modals-portal) .boot-glow-slit {
+  width: 1px;
+  height: 54px;
+  background: linear-gradient(to bottom, transparent, var(--brass-bright), transparent);
+  margin-bottom: 20px;
+  opacity: 0.85;
+}
+:where(#atelier-app, #atelier-modals-portal) .boot-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.24em;
+  color: var(--brass-bright);
+  margin-bottom: 12px;
+}
+:where(#atelier-app, #atelier-modals-portal) .boot-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(28px, 4.2vw, 48px);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 1.18;
+  text-shadow: 0 8px 30px rgba(0, 0, 0, 0.36);
+}
+:where(#atelier-app, #atelier-modals-portal) .boot-lead {
+  margin: 14px 0 28px;
+  max-width: 480px;
+  font-size: 14.5px;
+  line-height: 1.68;
+  color: rgba(244, 236, 224, 0.86);
+}
+:where(#atelier-app, #atelier-modals-portal) .boot-enter-btn {
+  padding: 11px 26px;
+  border-radius: 999px;
+  background: rgba(242, 235, 224, 0.14);
+  border: 1px solid rgba(223, 190, 134, 0.65);
+  color: #F6EFE2;
+  backdrop-filter: blur(10px);
+  font-size: 13.5px;
+  letter-spacing: 0.08em;
+}
+@media (hover: hover) and (pointer: fine) {
+:where(#atelier-app, #atelier-modals-portal) .boot-enter-btn:hover {
+    background: rgba(201, 164, 106, 0.28);
+    border-color: var(--brass-bright);
+  }
+}
+:where(#atelier-app, #atelier-modals-portal) .boot-scroll-cue {
+  position: absolute;
+  bottom: 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: rgba(242, 235, 224, 0.74);
+}
+:where(#atelier-app, #atelier-modals-portal) .scroll-mouse-track {
+  width: 20px;
+  height: 32px;
+  border-radius: 12px;
+  border: 1.4px solid rgba(223, 190, 134, 0.64);
+  position: relative;
+}
+:where(#atelier-app, #atelier-modals-portal) .scroll-mouse-dot {
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  width: 4px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--brass-bright);
+  transform: translateX(-50%);
+  animation: scrollCueDot 1.9s var(--ease-in-out) infinite;
+}
+@keyframes scrollCueDot {
+  0% { opacity: 0; transform: translate(-50%, 0); }
+  35% { opacity: 1; }
+  80% { opacity: 0.1; transform: translate(-50%, 13px); }
+  100% { opacity: 0; transform: translate(-50%, 13px); }
+}
+:where(#atelier-app, #atelier-modals-portal) .atelier-topbar {
+  position: fixed;
+  top: 14px;
+  left: 18px;
+  right: 18px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 280ms var(--ease-out), transform 280ms var(--ease-out);
+}
+:where(#atelier-app, #atelier-modals-portal) .atelier-topbar.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+:where(#atelier-app, #atelier-modals-portal) .topbar-brand, :where(#atelier-app, #atelier-modals-portal) .topbar-controls {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 8px 26px rgba(16, 11, 8, 0.14);
+}
+:where(#atelier-app, #atelier-modals-portal) .topbar-brand {
+  padding: 6px 14px;
+  gap: 9px;
+}
+:where(#atelier-app, #atelier-modals-portal) .brand-code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--brass);
+}
+:where(#atelier-app, #atelier-modals-portal) .brand-sep {
+  width: 1px;
+  height: 12px;
+  background: var(--glass-border);
+}
+:where(#atelier-app, #atelier-modals-portal) .brand-sub {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+:where(#atelier-app, #atelier-modals-portal) .mood-group {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(128, 102, 72, 0.12);
+  border-radius: 999px;
+  padding: 2px;
+}
+:where(#atelier-app, #atelier-modals-portal) .hud-pill {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--glass-muted);
+  white-space: nowrap;
+}
+:where(#atelier-app, #atelier-modals-portal) .hud-pill.is-active {
+  background: var(--walnut);
+  color: var(--linen);
+}
+:where(#atelier-app, #atelier-modals-portal)[data-mood="night"] .hud-pill.is-active, :where(#atelier-app, #atelier-modals-portal) [data-mood="night"] .hud-pill.is-active, :where(#atelier-app, #atelier-modals-portal)[data-mood="dusk"] .hud-pill.is-active, :where(#atelier-app, #atelier-modals-portal) [data-mood="dusk"] .hud-pill.is-active {
+  background: var(--brass);
+  color: #1A130F;
+}
+:where(#atelier-app, #atelier-modals-portal) .hud-divider {
+  width: 1px;
+  height: 14px;
+  background: var(--glass-border);
+  margin: 0 2px;
+}
+:where(#atelier-app, #atelier-modals-portal) .story-rail {
+  position: fixed;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 22;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 7px;
+  border-radius: 999px;
+  background: rgba(24, 18, 15, 0.42);
+  border: 1px solid rgba(214, 180, 120, 0.24);
+  backdrop-filter: blur(10px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 280ms var(--ease-out);
+}
+:where(#atelier-app, #atelier-modals-portal) .story-rail.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+:where(#atelier-app, #atelier-modals-portal) .rail-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(242, 235, 224, 0.36);
+  padding: 0;
+  position: relative;
+}
+:where(#atelier-app, #atelier-modals-portal) .rail-dot.is-active {
+  background: var(--brass-bright);
+  transform: scale(1.25);
+  box-shadow: 0 0 0 3px rgba(201, 164, 106, 0.28);
+}
+:where(#atelier-app, #atelier-modals-portal) .atelier-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translate(-50%, 10px);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 280ms var(--ease-out), transform 280ms var(--ease-out);
+}
+:where(#atelier-app, #atelier-modals-portal) .atelier-dock.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+:where(#atelier-app, #atelier-modals-portal) .dock-hint {
+  font-size: 11.5px;
+  color: rgba(245, 238, 226, 0.86);
+  background: rgba(24, 18, 15, 0.56);
+  border: 1px solid rgba(201, 164, 106, 0.24);
+  padding: 4px 12px;
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+  white-space: nowrap;
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+:where(#atelier-app, #atelier-modals-portal) .atelier-dock.is-modal-open .dock-hint {
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+}
+:where(#atelier-app, #atelier-modals-portal) .dock-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 7px;
+  border-radius: 999px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 12px 32px rgba(16, 11, 8, 0.22);
+}
+:where(#atelier-app, #atelier-modals-portal) .dock-btn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--glass-text);
+  white-space: nowrap;
+}
+:where(#atelier-app, #atelier-modals-portal) .dock-btn.is-active {
+  background: var(--walnut);
+  color: var(--linen);
+}
+:where(#atelier-app, #atelier-modals-portal)[data-mood="night"] .dock-btn.is-active, :where(#atelier-app, #atelier-modals-portal) [data-mood="night"] .dock-btn.is-active, :where(#atelier-app, #atelier-modals-portal)[data-mood="dusk"] .dock-btn.is-active, :where(#atelier-app, #atelier-modals-portal) [data-mood="dusk"] .dock-btn.is-active {
+  background: var(--brass);
+  color: #1A130F;
+}
+@media (hover: hover) and (pointer: fine) {
+:where(#atelier-app, #atelier-modals-portal) .dock-btn:hover:not(.is-active), :where(#atelier-app, #atelier-modals-portal) .hud-pill:hover:not(.is-active) {
+    background: rgba(201, 164, 106, 0.20);
+  }
+}
+:where(#atelier-app, #atelier-modals-portal) .atelier-toast {
+  position: fixed;
+  top: 66px;
+  left: 50%;
+  transform: translate(-50%, -8px);
+  z-index: 60;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(26, 19, 15, 0.88);
+  border: 1px solid rgba(201, 164, 106, 0.45);
+  color: #F4EDE0;
+  font-size: 12.5px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
+}
+:where(#atelier-app, #atelier-modals-portal) .atelier-toast.is-shown {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+:where(#atelier-app, #atelier-modals-portal) .at-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 66px 22px 86px;
+  background: radial-gradient(circle at center, rgba(22, 16, 13, 0.22) 0%, rgba(14, 10, 8, 0.56) 100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms var(--ease-out);
+}
+:where(#atelier-app, #atelier-modals-portal) .at-modal-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+:where(#atelier-app, #atelier-modals-portal) .modal-shell {
+  width: min(940px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  border-radius: 16px;
+  padding: 20px 24px 18px;
+  background: rgba(246, 240, 230, 0.94);
+  color: var(--ink);
+  border: 1px solid rgba(176, 142, 92, 0.42);
+  box-shadow: 0 28px 72px rgba(10, 7, 5, 0.42);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  transform: scale(0.95) translateY(8px);
+  transition: transform 280ms var(--ease-out);
+}
+:where(#atelier-app, #atelier-modals-portal) .at-modal-backdrop.is-open .modal-shell {
+  transform: scale(1) translateY(0);
+}
+:where(#atelier-app, #atelier-modals-portal) .modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+:where(#atelier-app, #atelier-modals-portal) .modal-eyebrow {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--walnut);
+}
+:where(#atelier-app, #atelier-modals-portal) .modal-subnote {
+  font-size: 12px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+:where(#atelier-app, #atelier-modals-portal) .studio-close-btn, :where(#atelier-app, #atelier-modals-portal) .studio-nav-btn, :where(#atelier-app, #atelier-modals-portal) .studio-toggle-pill, :where(#atelier-app, #atelier-modals-portal) .studio-primary-btn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+:where(#atelier-app, #atelier-modals-portal) .studio-close-btn, :where(#atelier-app, #atelier-modals-portal) .studio-nav-btn {
+  background: rgba(42, 31, 24, 0.08);
+  border: 1px solid rgba(42, 31, 24, 0.16);
+  color: var(--walnut);
+}
+:where(#atelier-app, #atelier-modals-portal) .studio-primary-btn {
+  background: var(--walnut);
+  color: var(--linen);
+  border: 1px solid var(--walnut);
+}
+:where(#atelier-app, #atelier-modals-portal) .studio-toggle-pill {
+  background: rgba(42, 31, 24, 0.06);
+  border: 1px solid rgba(42, 31, 24, 0.18);
+  color: var(--ink-muted);
+}
+:where(#atelier-app, #atelier-modals-portal) .studio-toggle-pill.is-on {
+  background: rgba(201, 164, 106, 0.24);
+  border-color: var(--brass);
+  color: var(--walnut);
+}
+:where(#atelier-app, #atelier-modals-portal) .modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+:where(#atelier-app, #atelier-modals-portal) .modal-counter {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-shell {
+  width: min(760px, 100%);
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-shell.has-print {
+  width: min(920px, 100%);
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-exhibit-grid {
+  display: grid;
+  grid-template-columns: 238px 1fr;
+  gap: 24px;
+  align-items: center;
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-print-col {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-print-frame {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  padding: 9px;
+  background: #EFE7D8;
+  border: 2px solid #593E2B;
+  box-shadow: 0 12px 26px rgba(28, 18, 12, 0.22), inset 0 0 0 1px rgba(198, 162, 102, 0.55);
+  border-radius: 3px;
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-print-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 1px;
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-copy-col {
+  min-width: 0;
+}
+:where(#atelier-app, #atelier-modals-portal) .curated-art-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+:where(#atelier-app, #atelier-modals-portal) .book-plate-photo {
+  position: relative;
+  width: 224px;
+  aspect-ratio: 4 / 5;
+  padding: 9px 9px 26px;
+  background: #FAF5EB;
+  border: 1px solid rgba(164, 134, 92, 0.42);
+  box-shadow: 0 10px 24px rgba(34, 22, 12, 0.16);
+  border-radius: 2px;
+}
+:where(#atelier-app, #atelier-modals-portal) .book-plate-photo img {
+  border-radius: 1px;
+}
+:where(#atelier-app, #atelier-modals-portal) .plate-folio-mark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 7px;
+  text-align: center;
+  font-family: var(--font-serif);
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  color: #776453;
+}
+:where(#atelier-app, #atelier-modals-portal) .sleeve-art {
+  position: relative;
+  z-index: 1;
+  aspect-ratio: 1 / 1;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1.5px solid transparent;
+  box-shadow: 0 8px 16px rgba(24, 16, 10, 0.16);
+}
+:where(#atelier-app, #atelier-modals-portal) .screen-poster-art {
+  width: 100%;
+  height: 100%;
+}
+:where(#atelier-app, #atelier-modals-portal) .screen-poster-art .film-still-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: contrast(1.06) saturate(0.95) sepia(0.08);
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-tab {
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--ink-muted);
+  background: rgba(42, 31, 24, 0.06);
+  border: 1px solid transparent;
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-tab.is-active {
+  background: var(--walnut);
+  color: var(--linen);
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-frame-mat {
+  padding: 16px;
+  border-radius: 10px;
+  background: #3B2B20;
+  border: 2px solid var(--brass);
+  box-shadow: inset 0 0 0 6px #EFE7DA, 0 12px 32px rgba(24, 16, 10, 0.22);
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-frame-paper {
+  background: #F8F3EA;
+  border: 1px solid rgba(164, 134, 92, 0.34);
+  padding: 24px 26px;
+  border-radius: 3px;
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-custom-art {
+  margin-bottom: 16px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(164, 134, 92, 0.34);
+  max-height: 220px;
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-custom-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-hero-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 16px;
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-monogram {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: var(--walnut);
+  color: var(--brass-bright);
+  border: 1.5px solid var(--brass);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  letter-spacing: 0.06em;
+  flex-shrink: 0;
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--poster-accent, var(--brass));
+  margin-bottom: 5px;
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 23px;
+  font-weight: 600;
+  color: var(--walnut);
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-sub {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: var(--ink-muted);
+  line-height: 1.55;
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-bio {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.72;
+  color: var(--ink);
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-stat {
+  padding: 10px 12px;
+  background: rgba(42, 31, 24, 0.045);
+  border-radius: 8px;
+  border: 1px solid rgba(164, 134, 92, 0.22);
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-stat-k {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-stat-v {
+  display: block;
+  margin-top: 3px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--walnut);
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-link-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 13px;
+  border-radius: 10px;
+  text-decoration: none;
+  background: rgba(42, 31, 24, 0.07);
+  border: 1px solid rgba(42, 31, 24, 0.14);
+  color: var(--walnut);
+  font-size: 12.5px;
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-link-pill.is-accent {
+  background: var(--walnut);
+  color: var(--linen);
+  border-color: var(--walnut);
+}
+:where(#atelier-app, #atelier-modals-portal) .pill-handle {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  opacity: 0.78;
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-aphorisms {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-aphorisms li {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 12px;
+  align-items: baseline;
+  padding-bottom: 11px;
+  border-bottom: 1px solid rgba(164, 134, 92, 0.22);
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-aphorisms li:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+:where(#atelier-app, #atelier-modals-portal) .aph-num {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  color: var(--brass);
+  font-weight: 600;
+}
+:where(#atelier-app, #atelier-modals-portal) .aph-text {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink);
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-chapters {
+  margin-top: 16px;
+  display: grid;
+  gap: 9px;
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-chapter {
+  display: grid;
+  grid-template-columns: 38px 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: rgba(42, 31, 24, 0.04);
+  border: 1px solid rgba(164, 134, 92, 0.2);
+}
+:where(#atelier-app, #atelier-modals-portal) .poster-chapter.is-current {
+  background: rgba(201, 164, 106, 0.16);
+  border-color: var(--brass);
+}
+:where(#atelier-app, #atelier-modals-portal) .ch-code {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--brass);
+}
+:where(#atelier-app, #atelier-modals-portal) .ch-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+}
+:where(#atelier-app, #atelier-modals-portal) .ch-badge {
+  font-size: 10.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--walnut);
+  color: var(--linen);
+}
+:where(#atelier-app, #atelier-modals-portal) .ch-body p {
+  margin: 3px 0 0;
+  font-size: 12.2px;
+  color: var(--ink-muted);
+}
+:where(#atelier-app, #atelier-modals-portal) .book-shell {
+  width: min(880px, 100%);
+}
+:where(#atelier-app, #atelier-modals-portal) .book-stage {
+  position: relative;
+  min-height: 410px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 2200px;
+  padding: 8px 0;
+}
+:where(#atelier-app, #atelier-modals-portal) .book-hardcover-closed {
+  position: relative;
+  width: 300px;
+  height: 392px;
+  border-radius: 4px 12px 12px 4px;
+  background: linear-gradient(135deg, #642622 0%, #4A1916 65%, #34100E 100%);
+  border: 1px solid rgba(214, 180, 118, 0.56);
+  box-shadow: -12px 18px 34px rgba(16, 12, 9, 0.38), inset -6px 0 0 #E9DFCC, inset -8px 0 2px rgba(40, 28, 20, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 28px;
+  color: #F2E8D5;
+  cursor: pointer;
+  transition: transform 360ms var(--ease-out), opacity 260ms ease;
+}
+:where(#atelier-app, #atelier-modals-portal) .hardcover-spine {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 24px;
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.32), rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.2));
+  border-radius: 4px 0 0 4px;
+}
+:where(#atelier-app, #atelier-modals-portal) .hardcover-foil {
+  border: 1px solid rgba(216, 182, 118, 0.52);
+  padding: 34px 20px;
+  width: 100%;
+}
+:where(#atelier-app, #atelier-modals-portal) .foil-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: var(--brass-bright);
+}
+:where(#atelier-app, #atelier-modals-portal) .foil-title {
+  margin-top: 12px;
+  font-family: var(--font-serif);
+  font-size: 28px;
+  letter-spacing: 0.14em;
+  color: var(--brass-bright);
+}
+:where(#atelier-app, #atelier-modals-portal) .foil-sub {
+  margin-top: 14px;
+  font-size: 12.5px;
+  color: rgba(242, 232, 213, 0.82);
+  line-height: 1.5;
+}
+:where(#atelier-app, #atelier-modals-portal) .foil-cta {
+  margin-top: 26px;
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(223, 190, 134, 0.18);
+  border: 1px solid rgba(223, 190, 134, 0.5);
+  font-size: 11.5px;
+}
+:where(#atelier-app, #atelier-modals-portal) .hardcover-ribbon {
+  position: absolute;
+  bottom: -16px;
+  right: 46px;
+  width: 14px;
+  height: 26px;
+  background: #A94537;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+}
+:where(#atelier-app, #atelier-modals-portal) .book-stage.is-closed .book-spread-3d {
+  display: none;
+}
+:where(#atelier-app, #atelier-modals-portal) .book-stage.is-unfolded .book-hardcover-closed {
+  display: none;
+}
+:where(#atelier-app, #atelier-modals-portal) .book-spread-3d {
+  position: relative;
+  width: min(780px, 100%);
+  height: 404px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  transform-style: preserve-3d;
+  animation: bookSpreadOpen 380ms var(--ease-out);
+}
+@keyframes bookSpreadOpen {
+  0% { opacity: 0; transform: scale(0.92) rotateX(8deg); }
+  100% { opacity: 1; transform: scale(1) rotateX(0deg); }
+}
+:where(#atelier-app, #atelier-modals-portal) .book-board-back {
+  position: absolute;
+  inset: -8px -10px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #56201D 0%, #3E1513 49%, #2B0E0D 50%, #3E1513 51%, #56201D 100%);
+  box-shadow: 0 22px 46px rgba(18, 12, 8, 0.38);
+}
+:where(#atelier-app, #atelier-modals-portal) .book-page {
+  position: relative;
+  background: linear-gradient(180deg, #FAF5EC 0%, #F2E9DA 100%);
+  padding: 22px 26px;
+  overflow: hidden;
+  cursor: pointer;
+  z-index: 2;
+}
+:where(#atelier-app, #atelier-modals-portal) .book-page-left {
+  border-radius: 4px 0 0 4px;
+  box-shadow: inset 4px 0 0 #E5DAC6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+:where(#atelier-app, #atelier-modals-portal) .book-page-right {
+  border-radius: 0 4px 4px 0;
+  box-shadow: inset -4px 0 0 #E5DAC6;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+:where(#atelier-app, #atelier-modals-portal) .page-gutter-shadow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 34px;
+  pointer-events: none;
+}
+:where(#atelier-app, #atelier-modals-portal) .page-gutter-shadow.left {
+  right: 0;
+  background: linear-gradient(to right, rgba(42, 31, 24, 0), rgba(42, 31, 24, 0.14));
+}
+:where(#atelier-app, #atelier-modals-portal) .page-gutter-shadow.right {
+  left: 0;
+  background: linear-gradient(to left, rgba(42, 31, 24, 0), rgba(42, 31, 24, 0.14));
+}
+:where(#atelier-app, #atelier-modals-portal) .book-spine-crease {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-50%);
+  background: rgba(42, 31, 24, 0.24);
+  z-index: 5;
+  pointer-events: none;
+}
+:where(#atelier-app, #atelier-modals-portal) .book-stage.is-turning .book-spine-crease {
+  box-shadow: 0 0 24px 6px rgba(24, 16, 10, 0.28);
+}
+:where(#atelier-app, #atelier-modals-portal) .book-turning-leaf {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 50%;
+  height: 100%;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  z-index: 10;
+  pointer-events: none;
+  transition: transform 520ms cubic-bezier(0.42, 0.04, 0.22, 1);
+}
+:where(#atelier-app, #atelier-modals-portal) .book-turning-leaf.dir-next {
+  transform: rotateY(0deg);
+}
+:where(#atelier-app, #atelier-modals-portal) .book-turning-leaf.dir-next.is-sweeping {
+  transform: rotateY(-180deg);
+}
+:where(#atelier-app, #atelier-modals-portal) .book-turning-leaf.dir-prev {
+  transform: rotateY(-180deg);
+}
+:where(#atelier-app, #atelier-modals-portal) .book-turning-leaf.dir-prev.is-sweeping {
+  transform: rotateY(0deg);
+}
+:where(#atelier-app, #atelier-modals-portal) .leaf-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: linear-gradient(90deg, #EDE3D1 0%, #FAF5EC 16%, #F3EADC 100%);
+  padding: 22px 26px;
+  box-shadow: -8px 0 24px rgba(24, 16, 10, 0.18);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+:where(#atelier-app, #atelier-modals-portal) .leaf-back {
+  transform: rotateY(180deg);
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(270deg, #EDE3D1 0%, #FAF5EC 16%, #F3EADC 100%);
+}
+:where(#atelier-app, #atelier-modals-portal) .book-plate-wrap {
+  width: 215px;
+  max-width: 100%;
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow: 0 8px 20px rgba(42, 31, 24, 0.12);
+}
+:where(#atelier-app, #atelier-modals-portal) .book-plate-wrap svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+:where(#atelier-app, #atelier-modals-portal) .book-plate-caption {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  margin-top: 10px;
+}
+:where(#atelier-app, #atelier-modals-portal) .book-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+  margin-bottom: 10px;
+}
+:where(#atelier-app, #atelier-modals-portal) .book-foley-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(201, 164, 106, 0.22);
+  color: #6B4F28;
+}
+:where(#atelier-app, #atelier-modals-portal) .book-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  color: var(--walnut);
+  line-height: 1.3;
+}
+:where(#atelier-app, #atelier-modals-portal) .book-author {
+  margin-top: 5px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+:where(#atelier-app, #atelier-modals-portal) .book-divider {
+  width: 42px;
+  height: 1.5px;
+  background: var(--brass);
+  margin: 14px 0;
+}
+:where(#atelier-app, #atelier-modals-portal) .book-note {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: var(--ink);
+}
+:where(#atelier-app, #atelier-modals-portal) .book-quote {
+  margin: 16px 0 0;
+  padding: 10px 13px;
+  border-left: 2px solid var(--brass);
+  background: rgba(201, 164, 106, 0.11);
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 12.8px;
+  line-height: 1.6;
+  color: #4F3E31;
+}
+:where(#atelier-app, #atelier-modals-portal) .book-ribbon-marker {
+  position: absolute;
+  top: -8px;
+  left: calc(50% + 12px);
+  width: 12px;
+  height: 46px;
+  background: #A94537;
+  z-index: 6;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  pointer-events: none;
+}
+:where(#atelier-app, #atelier-modals-portal) .book-dots {
+  display: inline-flex;
+  gap: 8px;
+}
+:where(#atelier-app, #atelier-modals-portal) .book-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  padding: 0;
+  background: rgba(42, 31, 24, 0.22);
+}
+:where(#atelier-app, #atelier-modals-portal) .book-dot.is-active {
+  background: var(--walnut);
+  transform: scale(1.25);
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-shell {
+  width: min(940px, 100%);
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-grid {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 22px;
+  align-items: start;
+}
+:where(#atelier-app, #atelier-modals-portal) .turntable-deck {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+:where(#atelier-app, #atelier-modals-portal) .turntable-plinth {
+  position: relative;
+  height: 292px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #69462C 0%, #4A301D 58%, #342014 100%);
+  border: 1.5px solid rgba(201, 164, 106, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 198, 0.24), 0 18px 34px rgba(18, 11, 7, 0.34);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding-left: 26px;
+  overflow: hidden;
+}
+:where(#atelier-app, #atelier-modals-portal) .turntable-platter-well {
+  width: 232px;
+  height: 232px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #2A2726 0%, #171515 78%, #0E0C0C 100%);
+  border: 4px solid #A89E92;
+  box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.7), 0 8px 20px rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+:where(#atelier-app, #atelier-modals-portal) .turntable-platter {
+  width: 214px;
+  height: 214px;
+  border-radius: 50%;
+  position: relative;
+  transition: transform 420ms var(--ease-out), opacity 320ms ease;
+}
+:where(#atelier-app, #atelier-modals-portal) .turntable-platter:not(.has-disc) .vinyl-disc {
+  opacity: 0.22;
+  transform: translateX(36px) scale(0.92);
+}
+:where(#atelier-app, #atelier-modals-portal) .turntable-platter.has-disc .vinyl-disc {
+  opacity: 1;
+  transform: translateX(0) scale(1);
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-disc {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #141416;
+  transition: transform 460ms var(--ease-out), opacity 320ms ease;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+}
+:where(#atelier-app, #atelier-modals-portal) .turntable-platter.is-spinning .vinyl-disc {
+  animation: vinylSpin 1.8s linear infinite;
+}
+@keyframes vinylSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-grooves {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle at center,
+    rgba(255, 255, 255, 0.04) 0px,
+    rgba(0, 0, 0, 0.2) 1.5px,
+    rgba(255, 255, 255, 0.025) 3px);
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 25deg,
+    transparent 0deg,
+    rgba(255, 240, 212, 0.22) 34deg,
+    transparent 74deg,
+    transparent 180deg,
+    rgba(255, 240, 212, 0.16) 216deg,
+    transparent 262deg);
+  pointer-events: none;
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-label {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #FAF3E6;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.22);
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-label-ring {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 255, 255, 0.36);
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-spindle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 35% 35%, #F2DFB8, #8E6E3B);
+}
+:where(#atelier-app, #atelier-modals-portal) .tonearm-pivot {
+  position: absolute;
+  right: 30px;
+  top: 34px;
+  width: 44px;
+  height: 44px;
+  z-index: 4;
+  transform-origin: 22px 22px;
+  transform: rotate(-18deg);
+  transition: transform 520ms var(--ease-out);
+}
+:where(#atelier-app, #atelier-modals-portal) .tonearm-pivot.is-swinging, :where(#atelier-app, #atelier-modals-portal) .tonearm-pivot.is-engaged {
+  transform: rotate(22deg);
+}
+:where(#atelier-app, #atelier-modals-portal) .tonearm-base {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #E7C88D, #96723B);
+  border: 2px solid #3B281B;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.42);
+}
+:where(#atelier-app, #atelier-modals-portal) .tonearm-wand {
+  position: absolute;
+  left: 19px;
+  top: 20px;
+  width: 6px;
+  height: 162px;
+  background: linear-gradient(to right, #E7CB94, #A68144);
+  border-radius: 3px;
+  box-shadow: 3px 6px 10px rgba(0, 0, 0, 0.36);
+}
+:where(#atelier-app, #atelier-modals-portal) .tonearm-counterweight {
+  position: absolute;
+  top: -26px;
+  left: -6px;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: #2C2420;
+  border: 1px solid #C9A46A;
+}
+:where(#atelier-app, #atelier-modals-portal) .tonearm-headshell {
+  position: absolute;
+  bottom: -14px;
+  left: -7px;
+  width: 18px;
+  height: 26px;
+  border-radius: 3px;
+  background: #241F1D;
+  border: 1px solid #D9B678;
+  transform: rotate(16deg);
+}
+:where(#atelier-app, #atelier-modals-portal) .turntable-rpm-lamp {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: rgba(242, 232, 213, 0.72);
+}
+:where(#atelier-app, #atelier-modals-portal) .rpm-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #66513C;
+}
+:where(#atelier-app, #atelier-modals-portal) .turntable-rpm-lamp.is-lit .rpm-dot {
+  background: #F4B350;
+  box-shadow: 0 0 10px #F4B350;
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-now-playing {
+  background: rgba(42, 31, 24, 0.05);
+  border: 1px solid rgba(164, 134, 92, 0.25);
+  border-radius: 12px;
+  padding: 13px 15px;
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-status-line {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #8A6533;
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-track-title {
+  margin-top: 4px;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--walnut);
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-track-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-source-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(201, 164, 106, 0.22);
+  color: #6B4D25;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 10px 0 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-prog-bar {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(42, 31, 24, 0.14);
+  overflow: hidden;
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-prog-fill {
+  height: 100%;
+  background: var(--brass);
+  transition: width 350ms linear;
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-section-head h4 {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--walnut);
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-importer-box {
+  background: rgba(42, 31, 24, 0.055);
+  border: 1px solid rgba(164, 134, 92, 0.34);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+:where(#atelier-app, #atelier-modals-portal) .importer-help {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-import-textarea {
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid rgba(42, 31, 24, 0.22);
+  background: #FCF9F4;
+  color: var(--walnut);
+  padding: 8px 10px;
+  font-size: 12px;
+  font-family: var(--font-mono);
+  resize: vertical;
+}
+:where(#atelier-app, #atelier-modals-portal) .importer-actions, :where(#atelier-app, #atelier-modals-portal) .importer-samples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 8px;
+}
+:where(#atelier-app, #atelier-modals-portal) .sample-chip {
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: rgba(201, 164, 106, 0.18);
+  border: 1px solid rgba(164, 134, 92, 0.36);
+  color: var(--walnut);
+}
+:where(#atelier-app, #atelier-modals-portal) .importer-feedback {
+  margin-top: 8px;
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+:where(#atelier-app, #atelier-modals-portal) .importer-feedback.is-ok {
+  background: rgba(68, 114, 86, 0.14);
+  color: #2A5B3E;
+}
+:where(#atelier-app, #atelier-modals-portal) .importer-feedback.is-err {
+  background: rgba(168, 66, 52, 0.14);
+  color: #822B20;
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-crate-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-sleeve-card {
+  position: relative;
+  text-align: left;
+  padding: 0;
+  border-radius: 8px;
+}
+:where(#atelier-app, #atelier-modals-portal) .sleeve-peek-disc {
+  position: absolute;
+  top: 8px;
+  right: 4px;
+  width: 68%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #C9A46A 0 18%, #151517 19% 100%);
+  transition: transform 320ms var(--ease-out);
+  z-index: 0;
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-sleeve-card.is-slid .sleeve-peek-disc {
+  transform: translate(16%, -12%);
+}
+:where(#atelier-app, #atelier-modals-portal) .sleeve-art {
+  position: relative;
+  z-index: 1;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1.5px solid transparent;
+  box-shadow: 0 8px 16px rgba(24, 16, 10, 0.16);
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-sleeve-card.is-selected .sleeve-art {
+  border-color: var(--brass);
+}
+:where(#atelier-app, #atelier-modals-portal) .sleeve-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+:where(#atelier-app, #atelier-modals-portal) .sleeve-caption {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+}
+:where(#atelier-app, #atelier-modals-portal) .sleeve-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--walnut);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(#atelier-app, #atelier-modals-portal) .sleeve-artist {
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-queue-head {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin-bottom: 6px;
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-queue-list {
+  max-height: 185px;
+  overflow-y: auto;
+  display: grid;
+  gap: 5px;
+  padding-right: 4px;
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-queue-item {
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  text-align: left;
+  background: rgba(42, 31, 24, 0.04);
+  border: 1px solid transparent;
+}
+:where(#atelier-app, #atelier-modals-portal) .vinyl-queue-item.is-active {
+  background: rgba(201, 164, 106, 0.22);
+  border-color: var(--brass);
+}
+:where(#atelier-app, #atelier-modals-portal) .q-idx, :where(#atelier-app, #atelier-modals-portal) .q-dur {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+:where(#atelier-app, #atelier-modals-portal) .q-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+:where(#atelier-app, #atelier-modals-portal) .q-main strong {
+  font-size: 12.5px;
+  color: var(--walnut);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(#atelier-app, #atelier-modals-portal) .q-main em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(#atelier-app, #atelier-modals-portal) .proj-shell {
+  width: min(940px, 100%);
+  background: rgba(24, 19, 17, 0.94);
+  color: #F2EBE0;
+  border-color: rgba(201, 164, 106, 0.42);
+}
+:where(#atelier-app, #atelier-modals-portal) .proj-shell .modal-eyebrow {
+  color: #F5ECE0;
+}
+:where(#atelier-app, #atelier-modals-portal) .proj-shell .modal-subnote {
+  color: #B6A796;
+}
+:where(#atelier-app, #atelier-modals-portal) .proj-shell .studio-close-btn, :where(#atelier-app, #atelier-modals-portal) .proj-shell .studio-nav-btn, :where(#atelier-app, #atelier-modals-portal) .proj-shell .studio-toggle-pill {
+  background: rgba(242, 235, 224, 0.08);
+  border-color: rgba(201, 164, 106, 0.28);
+  color: #EFE6D8;
+}
+:where(#atelier-app, #atelier-modals-portal) .proj-shell .studio-toggle-pill.is-on {
+  background: rgba(201, 164, 106, 0.26);
+  border-color: var(--brass-bright);
+  color: #FFF4DF;
+}
+:where(#atelier-app, #atelier-modals-portal) .proj-shell .studio-primary-btn {
+  background: var(--brass);
+  color: #1A130F;
+  border-color: var(--brass);
+}
+:where(#atelier-app, #atelier-modals-portal) .proj-theatre {
+  position: relative;
+  display: grid;
+  grid-template-columns: 270px 1fr;
+  gap: 24px;
+  align-items: center;
+}
+:where(#atelier-app, #atelier-modals-portal) .proj-rig {
+  position: relative;
+  padding: 18px 16px;
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(48, 39, 34, 0.86), rgba(24, 20, 18, 0.92));
+  border: 1px solid rgba(201, 164, 106, 0.3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+:where(#atelier-app, #atelier-modals-portal) .proj-reels {
+  position: relative;
+  width: 210px;
+  height: 110px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+:where(#atelier-app, #atelier-modals-portal) .brass-reel {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  border: 5px solid #C8A162;
+  background: radial-gradient(circle, #2B231D 0 42%, #181412 43% 100%);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+:where(#atelier-app, #atelier-modals-portal) .brass-reel.is-mounting {
+  animation: reelMount 620ms var(--ease-out);
+}
+@keyframes reelMount {
+  0% { transform: translateY(-28px) scale(0.86) rotate(-60deg); opacity: 0.4; }
+  100% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+}
+:where(#atelier-app, #atelier-modals-portal) .brass-reel.is-spinning {
+  animation: vinylSpin 1.35s linear infinite;
+}
+:where(#atelier-app, #atelier-modals-portal) .brass-reel.is-spinning-slow {
+  animation: vinylSpin 1.65s linear infinite;
+}
+:where(#atelier-app, #atelier-modals-portal) .reel-spoke {
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  bottom: 6px;
+  width: 6px;
+  margin-left: -3px;
+  background: #B99254;
+  border-radius: 3px;
+}
+:where(#atelier-app, #atelier-modals-portal) .reel-spoke:nth-child(2) { transform: rotate(60deg); }
+:where(#atelier-app, #atelier-modals-portal) .reel-spoke:nth-child(3) { transform: rotate(120deg); }
+:where(#atelier-app, #atelier-modals-portal) .reel-hub {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: #DFBE86;
+  border: 2px solid #2A1F18;
+}
+:where(#atelier-app, #atelier-modals-portal) .film-ribbon-thread {
+  position: absolute;
+  left: 46px;
+  right: 46px;
+  bottom: 6px;
+  height: 5px;
+  background: repeating-linear-gradient(90deg, #C9A46A 0 4px, #241C18 4px 9px);
+  border-radius: 2px;
+  transform-origin: left center;
+}
+:where(#atelier-app, #atelier-modals-portal) .film-ribbon-thread.is-threading {
+  animation: filmThread 620ms var(--ease-out);
+}
+@keyframes filmThread {
+  0% { transform: scaleX(0.1); opacity: 0.2; }
+  100% { transform: scaleX(1); opacity: 1; }
+}
+:where(#atelier-app, #atelier-modals-portal) .proj-body-box {
+  position: relative;
+  width: 196px;
+  height: 76px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #323438 0%, #1F2024 100%);
+  border: 2px solid #9E7C48;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+}
+:where(#atelier-app, #atelier-modals-portal) .proj-gate-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #DEC18A;
+}
+:where(#atelier-app, #atelier-modals-portal) .proj-lens-barrel {
+  position: absolute;
+  right: -24px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 30px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #D9B678, #8A6938);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 3px;
+}
+:where(#atelier-app, #atelier-modals-portal) .proj-lens-glass {
+  width: 10px;
+  height: 22px;
+  border-radius: 50%;
+  background: #55473A;
+  transition: background-color 220ms ease, box-shadow 220ms ease;
+}
+:where(#atelier-app, #atelier-modals-portal) .proj-lens-glass.is-lit {
+  background: #FFF2CF;
+  box-shadow: 0 0 22px 8px rgba(255, 224, 152, 0.72);
+}
+:where(#atelier-app, #atelier-modals-portal) .proj-beam-cone {
+  position: absolute;
+  right: -36px;
+  top: 55%;
+  width: 60px;
+  height: 150px;
+  transform: translateY(-50%);
+  clip-path: polygon(0 44%, 100% 0, 100% 100%, 0 56%);
+  background: linear-gradient(to right, rgba(255, 230, 168, 0.65), rgba(255, 230, 168, 0));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 280ms ease;
+}
+:where(#atelier-app, #atelier-modals-portal) .proj-beam-cone.is-lit {
+  opacity: 1;
+  animation: beamFlicker 140ms steps(2, end) infinite;
+}
+@keyframes beamFlicker {
+  0% { opacity: 0.86; }
+  50% { opacity: 0.96; }
+  100% { opacity: 0.90; }
+}
+:where(#atelier-app, #atelier-modals-portal) .proj-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #D8C9B5;
+}
+:where(#atelier-app, #atelier-modals-portal) .proj-led {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #6E5D4F;
+}
+:where(#atelier-app, #atelier-modals-portal) .proj-led.is-lit {
+  background: #F4B350;
+  box-shadow: 0 0 10px #F4B350;
+}
+:where(#atelier-app, #atelier-modals-portal) .linen-screen-roller {
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #BFA06C, #6A522D);
+  margin: 0 -6px;
+}
+:where(#atelier-app, #atelier-modals-portal) .linen-screen-frame {
+  position: relative;
+  border-radius: 0 0 8px 8px;
+  background: #161311;
+  padding: 10px;
+  border: 1px solid rgba(226, 206, 174, 0.22);
+  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.52);
+  transform-origin: top center;
+  transition: filter 260ms ease;
+}
+:where(#atelier-app, #atelier-modals-portal) .linen-screen-frame.is-unfurling {
+  animation: screenUnfurl 560ms var(--ease-out);
+}
+@keyframes screenUnfurl {
+  0% { transform: scaleY(0.18); opacity: 0.45; }
+  100% { transform: scaleY(1); opacity: 1; }
+}
+:where(#atelier-app, #atelier-modals-portal) .screen-projection-gate {
+  position: relative;
+  aspect-ratio: 16 / 9.2;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #0F0D0C;
+}
+:where(#atelier-app, #atelier-modals-portal) .linen-screen-frame.is-illuminated .screen-poster-art {
+  animation: gateWeave 320ms steps(3, end) infinite;
+}
+@keyframes gateWeave {
+  0% { transform: translate(0px, 0px); }
+  33% { transform: translate(0.5px, -0.4px); }
+  66% { transform: translate(-0.4px, 0.4px); }
+  100% { transform: translate(0px, 0px); }
+}
+:where(#atelier-app, #atelier-modals-portal) .screen-poster-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+:where(#atelier-app, #atelier-modals-portal) .screen-grain-overlay {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(0deg,
+    rgba(255, 245, 224, 0.025) 0 1px,
+    transparent 1px 3px);
+  pointer-events: none;
+}
+:where(#atelier-app, #atelier-modals-portal) .screen-vignette {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 44px rgba(0, 0, 0, 0.62);
+  pointer-events: none;
+}
+:where(#atelier-app, #atelier-modals-portal) .screen-caption-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 14px 16px 12px;
+  background: linear-gradient(to top, rgba(12, 9, 8, 0.88), rgba(12, 9, 8, 0));
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+:where(#atelier-app, #atelier-modals-portal) .screen-film-title {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  color: #FAF3E6;
+}
+:where(#atelier-app, #atelier-modals-portal) .screen-film-sub {
+  font-size: 12px;
+  color: rgba(242, 232, 214, 0.78);
+  margin-top: 2px;
+}
+:where(#atelier-app, #atelier-modals-portal) .screen-stock-badge {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(223, 190, 134, 0.45);
+  color: var(--brass-bright);
+  white-space: nowrap;
+}
+:where(#atelier-app, #atelier-modals-portal) .proj-film-note {
+  margin: 12px 0;
+  font-size: 13.5px;
+  line-height: 1.68;
+  color: rgba(242, 235, 224, 0.86);
+}
+:where(#atelier-app, #atelier-modals-portal) .proj-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+:where(#atelier-app, #atelier-modals-portal) .proj-filmstrip {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(201, 164, 106, 0.28);
+}
+:where(#atelier-app, #atelier-modals-portal) .filmstrip-cell {
+  padding: 8px 9px;
+  border-radius: 8px;
+  text-align: left;
+  background: rgba(242, 235, 224, 0.05);
+  border: 1px solid rgba(201, 164, 106, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+:where(#atelier-app, #atelier-modals-portal) .filmstrip-cell.is-active {
+  background: rgba(201, 164, 106, 0.24);
+  border-color: var(--brass-bright);
+}
+:where(#atelier-app, #atelier-modals-portal) .cell-num, :where(#atelier-app, #atelier-modals-portal) .cell-year {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--brass-bright);
+}
+:where(#atelier-app, #atelier-modals-portal) .cell-title {
+  font-size: 11.5px;
+  color: #F4EDE0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 768px) {
+:where(#atelier-app, #atelier-modals-portal) .atelier-topbar {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+:where(#atelier-app, #atelier-modals-portal) .topbar-brand {
+    justify-content: space-between;
+    padding: 5px 12px;
+  }
+:where(#atelier-app, #atelier-modals-portal) .topbar-controls {
+    justify-content: space-between;
+    overflow-x: auto;
+    padding: 4px 6px;
+  }
+:where(#atelier-app, #atelier-modals-portal) .hud-pill {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+:where(#atelier-app, #atelier-modals-portal) .story-rail {
+    display: none;
+  }
+:where(#atelier-app, #atelier-modals-portal) .atelier-dock {
+    width: calc(100% - 16px);
+    bottom: 10px;
+  }
+:where(#atelier-app, #atelier-modals-portal) .dock-bar {
+    width: 100%;
+    overflow-x: auto;
+    justify-content: space-between;
+    padding: 4px 6px;
+  }
+:where(#atelier-app, #atelier-modals-portal) .dock-btn {
+    padding: 6px 10px;
+    font-size: 11.5px;
+  }
+:where(#atelier-app, #atelier-modals-portal) .dock-hint {
+    font-size: 10.5px;
+    padding: 3px 10px;
+  }
+:where(#atelier-app, #atelier-modals-portal) .hotspot-pin {
+    font-size: 10.5px;
+    padding: 4px 8px 4px 6px;
+  }
+:where(#atelier-app, #atelier-modals-portal) .at-modal-backdrop {
+    padding: 86px 10px 68px;
+  }
+:where(#atelier-app, #atelier-modals-portal) .modal-shell {
+    padding: 15px 14px;
+    border-radius: 14px;
+  }
+:where(#atelier-app, #atelier-modals-portal) .poster-stats {
+    grid-template-columns: 1fr;
+  }
+:where(#atelier-app, #atelier-modals-portal) .poster-exhibit-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+:where(#atelier-app, #atelier-modals-portal) .poster-print-frame {
+    max-width: 170px;
+    margin: 0 auto;
+  }
+:where(#atelier-app, #atelier-modals-portal) .book-plate-photo {
+    width: 150px;
+  }
+:where(#atelier-app, #atelier-modals-portal) .book-stage {
+    min-height: 0;
+  }
+:where(#atelier-app, #atelier-modals-portal) .book-spread-3d {
+    height: auto;
+    grid-template-columns: 1fr;
+  }
+:where(#atelier-app, #atelier-modals-portal) .book-page-left {
+    border-radius: 4px 4px 0 0;
+    padding: 14px;
+  }
+:where(#atelier-app, #atelier-modals-portal) .book-page-right {
+    border-radius: 0 0 4px 4px;
+    padding: 16px;
+  }
+:where(#atelier-app, #atelier-modals-portal) .book-plate-wrap {
+    width: 142px;
+  }
+:where(#atelier-app, #atelier-modals-portal) .book-spine-crease, :where(#atelier-app, #atelier-modals-portal) .book-ribbon-marker {
+    display: none;
+  }
+:where(#atelier-app, #atelier-modals-portal) .vinyl-grid, :where(#atelier-app, #atelier-modals-portal) .proj-theatre {
+    grid-template-columns: 1fr;
+  }
+:where(#atelier-app, #atelier-modals-portal) .turntable-plinth {
+    height: 248px;
+    padding-left: 16px;
+  }
+:where(#atelier-app, #atelier-modals-portal) .turntable-platter-well {
+    width: 192px;
+    height: 192px;
+  }
+:where(#atelier-app, #atelier-modals-portal) .turntable-platter {
+    width: 176px;
+    height: 176px;
+  }
+:where(#atelier-app, #atelier-modals-portal) .vinyl-crate-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+:where(#atelier-app, #atelier-modals-portal) .proj-beam-cone {
+    display: none;
+  }
+:where(#atelier-app, #atelier-modals-portal) .proj-filmstrip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+:where(#atelier-app, #atelier-modals-portal), :where(#atelier-app, #atelier-modals-portal) *, :where(#atelier-app, #atelier-modals-portal)::before, :where(#atelier-app, #atelier-modals-portal) *::before, :where(#atelier-app, #atelier-modals-portal)::after, :where(#atelier-app, #atelier-modals-portal) *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.08s !important;
+  }
+:where(#atelier-app, #atelier-modals-portal) .turntable-platter.is-spinning .vinyl-disc, :where(#atelier-app, #atelier-modals-portal) .brass-reel.is-spinning, :where(#atelier-app, #atelier-modals-portal) .brass-reel.is-spinning-slow, :where(#atelier-app, #atelier-modals-portal) .linen-screen-frame.is-illuminated .screen-poster-art, :where(#atelier-app, #atelier-modals-portal) .proj-beam-cone.is-lit, :where(#atelier-app, #atelier-modals-portal) .scroll-mouse-dot {
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   2. SECTION 01 SEATING INSIDE #sec-home & ROOT PORTAL (#atelier-modals-portal)
+   ========================================================================== */
+
+body.room-modal-open {
+  overflow: hidden;
+}
+
+#sec-home {
+  height: 100vh !important;
+  height: 100svh !important;
+  min-height: 100vh !important;
+  overflow: hidden !important;
+  background: #1B1512 !important;
+}
+#sec-home > .story-shell {
+  width: 100% !important;
+  height: 100% !important;
+  padding: var(--fin-nav-h, 68px) 0 0 !important;
+  margin: 0 !important;
+  position: relative !important;
+  overflow: hidden !important;
+  background: #1B1512 !important;
+  box-sizing: border-box !important;
+}
+#sec-home .atelier-app {
+  width: 100% !important;
+  height: 100% !important;
+  position: relative !important;
+  touch-action: pan-y !important;
+}
+/* Subtle top readability edge below #floating-nav */
+#sec-home .atelier-app::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 44px;
+  background: linear-gradient(180deg, rgba(16, 12, 9, 0.42) 0%, rgba(16, 12, 9, 0.14) 55%, transparent 100%);
+  pointer-events: none;
+  z-index: 12;
+}
+#sec-home #boot-overlay {
+  display: none !important;
+}
+
+/* QA-03: Offscreen hotspot pin hiding & clipped-out mobile button deactivation + edge pan cues */
+#sec-home .hotspot-zone.is-clipped-out {
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+#sec-home .hotspot-zone.is-offscreen .hotspot-pin {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translate(-50%, -50%) scale(0.85) !important;
+}
+#sec-home .at-mobile-pan-cue {
+  display: none;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 22;
+  padding: 8px 13px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #FFF7E8 !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+  background: rgba(24, 17, 13, 0.86) !important;
+  border: 1px solid rgba(226, 190, 126, 0.64) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(10px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+#sec-home .at-mobile-pan-cue.is-left { left: 10px; }
+#sec-home .at-mobile-pan-cue.is-right { right: 10px; }
+#sec-home .at-mobile-pan-cue.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (max-width: 768px) {
+  #sec-home .at-mobile-pan-cue { display: inline-flex; align-items: center; gap: 4px; }
+  #sec-home #atelier-topbar {
+    top: 58px !important;
+    right: 10px !important;
+  }
+  #sec-home #atelier-topbar .topbar-controls {
+    padding: 3px 5px !important;
+    gap: 3px !important;
+  }
+  #sec-home #atelier-topbar .hud-pill {
+    padding: 4px 8px !important;
+    font-size: 11px !important;
+  }
+  #sec-home .story-rail { display: none !important; }
+}
+
+#atelier-modals-portal {
+  position: fixed;
+  inset: 0;
+  z-index: 22000;
+  pointer-events: none;
+}
+#atelier-modals-portal .at-modal-backdrop.is-open {
+  pointer-events: auto !important;
+}
+#atelier-modals-portal .poster-chapter-btn {
+  width: 100%;
+  text-align: left;
+  transition: transform 200ms cubic-bezier(.22, 1, .36, 1), border-color 180ms ease, background-color 180ms ease, box-shadow 200ms ease;
+}
+#atelier-modals-portal .poster-chapter-btn:not(.is-current):hover {
+  transform: translateX(4px);
+  border-color: rgba(201, 164, 106, 0.65);
+  box-shadow: 0 6px 18px rgba(42, 31, 24, 0.12);
+}
+#atelier-modals-portal .ch-jump-pill {
+  font-size: 11px;
+  font-weight: 600;
+  color: #9A6E34;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(154, 110, 52, 0.35);
+  background: rgba(201, 164, 106, 0.12);
+  white-space: nowrap;
+}
+
+/* ---------- 3. Wall Prints, Quiet Luxury Framing & Editorial Poster Sheet ---------- */
+/* A print room, measured in the coordinate system of the original photographic plate. */
+:is(#atelier-app,#atelier-modals-portal) {
+  --af-serif:Georgia,"STSong","Songti SC","SimSun",serif;
+  --af-sans:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --af-mono:Consolas,"Courier New",monospace;
+  --af-red:var(--fin-accent,#963e2d);
+  --af-ink:var(--fin-ink,#27231f);
+  --af-cream:var(--fin-paper,#f4efe5);
+  --af-gold:var(--fin-brass,#916634);
+  --af-ease-out:cubic-bezier(0.23,1,0.32,1);
+  --af-ease-inout:cubic-bezier(0.77,0,0.175,1);
+  --af-line:1px solid #68472745;
+  --af-stock:var(--af-fibre),linear-gradient(116deg,#f9f1de,var(--af-cream) 45%,#e8dcc4);
+  --af-bright:1;
+}
+:is(#atelier-app,#atelier-modals-portal)[data-mood=dusk] {
+  --af-bright:.84;
+  --af-cream:#f6e6cd;
+  --af-stock:var(--af-fibre),linear-gradient(127deg,#fae7ca,#f8e6cc 51%,#debd97);
+}
+:is(#atelier-app,#atelier-modals-portal)[data-mood=night] {
+  --af-bright:.66;
+  --af-cream:#ead4b4;
+  --af-stock:var(--af-fibre),radial-gradient(ellipse at 75% 60%,#faebcd,#ead4b4 65%,#c49f74);
+}
+
+/* Wall-mounted framed editorial prints locked to photographic room UV coordinates */
+#atelier-app .af-wall {position:absolute;left:0;top:0;transform-origin:0 0;width:3000px;height:1688px;pointer-events:none;z-index:0;transition:opacity 360ms var(--af-ease-out),filter 420ms var(--af-ease-out)}
+#atelier-app.af-focusing .af-wall {filter:blur(1.4px)}
+#atelier-app .af-frame {position:absolute;top:11.85%;width:255px;height:366px;filter:brightness(var(--af-bright));transition:filter 420ms var(--af-ease-out)}
+#atelier-app .af-frame.af-lifted {filter:brightness(.44)}
+/* Natural directional lamp falloff from credenza lamp on the right at dusk & night */
+#atelier-app[data-mood=dusk] .af-frame:nth-child(2) {filter:brightness(.87) sepia(.08)}
+#atelier-app[data-mood=dusk] .af-frame:nth-child(3) {filter:brightness(.93) sepia(.12)}
+#atelier-app[data-mood=night] .af-frame:nth-child(1) {filter:brightness(.62) sepia(.12)}
+#atelier-app[data-mood=night] .af-frame:nth-child(2) {filter:brightness(.74) sepia(.2)}
+#atelier-app[data-mood=night] .af-frame:nth-child(3) {filter:brightness(.88) sepia(.28)}
+
+#atelier-modals-portal .af-flying {position:fixed;top:0;left:0!important;width:255px;height:366px;pointer-events:none;z-index:48;transform-origin:top left;box-shadow:4px 6px 0 #b0a089,10px 22px 38px #180d0888}
+:is(#atelier-app,#atelier-modals-portal) .af-paper {position:absolute;display:block;inset:0;text-align:left;padding:18px 19px;color:#30251a;background:var(--af-fibre),linear-gradient(119deg,#f2dfc0,#ecd8b9 68%,#ddc4a3);font:24px/1.1 var(--af-serif);overflow:hidden;box-shadow:inset 3px 6px 9px #311c0f77,inset -2px -1px 4px #39191060,0 1px .5px #fbe5be73}
+:where(#atelier-app, #atelier-modals-portal) .af-paper .af-top, :where(#atelier-app, #atelier-modals-portal) .af-paper .af-end {display:flex;justify-content:space-between;align-items:center;position:relative;z-index:2}
+:where(#atelier-app, #atelier-modals-portal) .af-paper .af-top {padding-bottom:9px;border-bottom:2px solid currentColor}
+:where(#atelier-app, #atelier-modals-portal) .af-paper .af-ink {font:bold 28px/1.05 var(--af-serif)}
+:where(#atelier-app, #atelier-modals-portal) .af-paper .af-top small {font:600 13px var(--af-mono);letter-spacing:1px}
+:where(#atelier-app, #atelier-modals-portal) .af-paper .af-person {display:block;position:relative;height:136px;margin:7px 0 9px;overflow:hidden;border-bottom:1px solid #9f5d38}
+:where(#atelier-app, #atelier-modals-portal) .af-person i, :where(#atelier-app, #atelier-modals-portal) .af-portrait>i {position:absolute;background:var(--af-fibre),#b85735;width:54%;aspect-ratio:1;border-radius:50%;right:0;top:6%}
+:where(#atelier-app, #atelier-modals-portal) .af-paper .af-person img {position:absolute;max-width:none;height:224%;top:-3%;left:62%;transform:translateX(-40%);filter:sepia(.24) contrast(1.08)}
+:where(#atelier-app, #atelier-modals-portal) .af-paper .af-person strong {position:absolute;left:0;bottom:8px;font:600 36px/.92 var(--af-serif);letter-spacing:-1.6px}
+:where(#atelier-app, #atelier-modals-portal) .af-paper .af-id {display:block;font:700 19px/1.22 var(--af-serif);color:#742e20;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:where(#atelier-app, #atelier-modals-portal) .af-paper .af-copy {display:block;font:500 17px/1.34 var(--af-sans);margin-top:6px}
+:where(#atelier-app, #atelier-modals-portal) .af-paper .af-end {position:absolute;left:19px;right:19px;bottom:12px;padding-top:6px;border-top:1.5px solid currentColor;font:600 20px var(--af-sans)}
+:where(#atelier-app, #atelier-modals-portal) .af-paper .af-end b {font:24px var(--af-sans)}
+:is(#atelier-app,#atelier-modals-portal) .af-p1, :where(#atelier-app, #atelier-modals-portal) .af-sheet .af-type1 {background:var(--af-fibre),linear-gradient(120deg,#2c4b40,#1d332e);color:#f4dfba}
+:where(#atelier-app, #atelier-modals-portal) .af-paper .af-maxim {position:relative;z-index:1;display:block;font:700 44px/1.15 var(--af-serif);letter-spacing:-1.5px;margin-top:26px;text-shadow:1px 1.5px 1px #14251c,0 -1px .7px #fffae07d}
+:where(#atelier-app, #atelier-modals-portal) .af-paper .af-sign, :where(#atelier-app, #atelier-modals-portal) .af-sheet .af-sign {position:absolute;right:10%;bottom:18%;font:italic 22px Georgia,serif;color:#f2d7aa}
+:where(#atelier-app, #atelier-modals-portal) .af-paper .af-sun, :where(#atelier-app, #atelier-modals-portal) .af-sheet .af-sun {position:absolute;width:86%;aspect-ratio:1;right:-15%;bottom:5%;border-radius:50%;background:repeating-radial-gradient(ellipse at 80% 80%,#d6a96790 0 .9px,transparent 1.6px 5px);opacity:.73;mask-image:linear-gradient(120deg,transparent 4%,black 70%)}
+:where(#atelier-app, #atelier-modals-portal) .af-paper .af-sun:before, :where(#atelier-app, #atelier-modals-portal) .af-sheet .af-sun:before {position:absolute;content:"";width:25%;aspect-ratio:1;background:var(--af-fibre),#b9663e;border-radius:50%;left:45%;top:15%}
+:where(#atelier-app, #atelier-modals-portal) .af-paper .af-list {display:block;margin-top:6px}
+:where(#atelier-app, #atelier-modals-portal) .af-paper .af-list>span {display:flex;align-items:center;height:39px;border-bottom:1px solid #9164385c;font:600 22px var(--af-serif)}
+:where(#atelier-app, #atelier-modals-portal) .af-paper .af-list>span:last-child {border:0}
+:where(#atelier-app, #atelier-modals-portal) .af-paper .af-list .af-ch-pri {white-space:nowrap}
+:where(#atelier-app, #atelier-modals-portal) .af-paper .af-list i {margin-left:auto;font:italic 18px Georgia;opacity:.85}
+:where(#atelier-app, #atelier-modals-portal) .af-paper .af-list b {font:600 21px var(--af-mono);color:var(--af-red);margin-right:10px}
+:where(#atelier-app, #atelier-modals-portal) .af-paper.af-p2 .af-top {color:#912e1b}
+:where(#atelier-app, #atelier-modals-portal) .af-paper.af-p2 .af-end {background:#8b3825;color:#ffebc8;padding:4px 8px;border:0}
+
+/* Perspective-calibrated gilt embossing on desk book cover & coated projector lens meniscus */
+#atelier-app .af-stamp {
+  position:absolute;left:5.8%;top:62.1%;width:154px;padding:6px 10px;
+  border:1.5px solid #e7c28088;outline:1px solid #e7c28044;outline-offset:-5px;
+  transform:skewX(-46deg) rotate(-1.2deg) scaleY(.62);
+  font:600 15px/1.15 var(--af-serif);letter-spacing:2.4px;
+  display:grid;gap:2px;text-align:center;color:#e7c280;
+  text-shadow:0 1.5px 1px #36130e;opacity:.82;
+}
+#atelier-app .af-stamp span {font-size:13px;opacity:.85}
+#atelier-app .af-glass {
+  position:absolute;left:84.1%;top:39.3%;width:1.4%;height:4.5%;border-radius:50%;
+  background:radial-gradient(ellipse at 28% 23%,#fff8ce 1%,#d3c08c 7%,#4a6460 18%,transparent 48%),linear-gradient(125deg,#1b383c99,transparent 58%,#aa702d75);
+  box-shadow:inset 0 0 4px #ffce8c;
+}
+
+/* Scoped Room Chrome — Quiet Luxury Hairline Framing */
+#sec-home #atelier-app :is(#atelier-topbar,#atelier-dock,#story-rail) {position:absolute!important}
+#sec-home #atelier-app .hotspot-poster .hotspot-pin {display:none}
+#sec-home #atelier-app .hotspot-poster {background:none;box-shadow:none;border-color:transparent;border-radius:1px;transition:box-shadow 180ms var(--af-ease-out)}
+@media (hover:hover) and (pointer:fine){
+  #sec-home #atelier-app .hotspot-poster:hover {box-shadow:0 0 0 1px #e9c792cc,inset 0 0 14px #f9e5af28}
+}
+#sec-home #atelier-app .hotspot-poster:focus-visible {box-shadow:0 0 0 2px #f2d396,inset 0 0 14px #f9e5af28}
+#sec-home #atelier-app .hotspot-pin {border-radius:1px;background:#22160de3;box-shadow:0 4px 12px #140a0445;backdrop-filter:none;padding:6px 10px;font:500 12px/1.2 var(--af-sans);letter-spacing:.03em;opacity:.96;transform:translate(-50%,34px);border:1px solid #e3bd7a88;color:#fff4dc}
+#sec-home #atelier-app .hotspot-pin:before {content:"";height:23px;width:1px;background:#f1cc88;position:absolute;top:-23px;left:50%}
+#sec-home #atelier-app .hotspot-dot {position:absolute;width:6px;height:6px;top:-26px;left:calc(50% - 3px);background:#ffe0a4;border-radius:50%}
+#sec-home #atelier-app .hotspot-projector .hotspot-pin {transform:translate(-44%,64px)}
+#sec-home #atelier-app .hotspot-projector .hotspot-pin:before {height:54px;top:-54px}
+#sec-home #atelier-app .hotspot-projector .hotspot-dot {top:-56px}
+#sec-home #atelier-app .story-rail {opacity:0;pointer-events:none}
+#sec-home #atelier-app .story-rail:focus-within {opacity:1;pointer-events:auto}
+#sec-home #atelier-app #atelier-topbar {top:calc(var(--fin-nav-h,68px) + 8px)!important}
+#sec-home #atelier-app #atelier-topbar .topbar-controls, #sec-home #atelier-app #atelier-dock .dock-bar {
+  border:1px solid #dac69c6e!important;border-radius:2px;gap:0!important;
+  background:#201810e6!important;backdrop-filter:none;padding:0 4px!important;
+  box-shadow:0 8px 18px #140b0542;
+}
+#sec-home #atelier-app #atelier-topbar .mood-group {background:none;padding:0;gap:0}
+#sec-home #atelier-app #atelier-topbar .hud-pill, #sec-home #atelier-app #atelier-dock .dock-btn {
+  color:#fff5de!important;background:none!important;min-width:44px;min-height:44px;
+  padding:0 13px!important;font:500 13px var(--af-sans);border-radius:0;position:relative;white-space:nowrap;
+  transition:color 150ms ease,box-shadow 180ms var(--af-ease-out),transform 120ms var(--af-ease-out);
+}
+#sec-home #atelier-app #atelier-topbar .hud-pill:active, #sec-home #atelier-app #atelier-dock .dock-btn:active {transform:scale(.97)}
+#sec-home #atelier-app #atelier-topbar .hud-pill.is-active, #sec-home #atelier-app #atelier-dock .dock-btn.is-active {box-shadow:inset 0 -2px #d9b073;color:#ffdb96!important}
+@media (hover:hover) and (pointer:fine){
+  #sec-home #atelier-app #atelier-topbar .hud-pill:hover, #sec-home #atelier-app #atelier-dock .dock-btn:hover {box-shadow:inset 0 -2px #d9b073;color:#ffdb96!important}
+}
+#sec-home #atelier-app #atelier-dock .dock-hint {font:12px/1.3 var(--af-sans);border-radius:1px;background:#1e150cd4;color:#ffeed2;padding:5px 12px;backdrop-filter:none;border:1px solid #dac69c33}
+#sec-home #atelier-app.af-focusing :is(#atelier-topbar,#atelier-dock,.at-mobile-pan-cue) {opacity:0!important;pointer-events:none!important}
+#sec-home #atelier-app .at-mobile-pan-cue {border-radius:2px;min-height:44px;backdrop-filter:none;background:#1e150ee8!important;border-color:#d8b57885!important;transition:opacity 200ms ease,transform 140ms var(--af-ease-out)}
+#sec-home #atelier-app .at-mobile-pan-cue:active {transform:translateY(-50%) scale(.97)}
+#sec-home #atelier-app .hotspot-zone:focus-visible {outline:2px solid #ffe8a8;outline-offset:2px}
+
+/* Shared Modal Shell & Editorial Poster Exhibition Sheet */
+#atelier-modals-portal {font-family:var(--af-sans)}
+#atelier-modals-portal .at-modal-backdrop {
+  padding:clamp(12px,3.6vh,38px) clamp(10px,3.8vw,56px);
+  overscroll-behavior:contain;
+  background:radial-gradient(ellipse at 47% 48%,#21120954,#140d09d6);
+  visibility:hidden;
+  transition:opacity 280ms var(--af-ease-out),visibility 280ms var(--af-ease-out);
+}
+#atelier-modals-portal .at-modal-backdrop:is(.is-open,.af-in-flight) {visibility:visible}
+#atelier-modals-portal .at-modal-backdrop.af-in-flight {opacity:1;transition:none}
+#atelier-modals-portal .modal-shell {
+  padding:clamp(16px,2vw,30px);border:0;
+  box-shadow:0 1px 0 #b6976b,0 3px 0 #5a4432,3px 7px 14px #12080048,6px 26px 60px #10080085;
+  background:var(--af-stock);color:var(--af-ink);border-radius:2px;backdrop-filter:none;
+  overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#9e865d80 transparent;
+  transition:transform 260ms var(--af-ease-out);
+}
+#atelier-modals-portal button {font-family:var(--af-sans);min-height:44px;transition:color 150ms ease,background-color 150ms ease,border-color 150ms ease,transform 130ms var(--af-ease-out)}
+#atelier-modals-portal button:not(:disabled):active {transform:scale(.97)}
+#atelier-modals-portal :is(.studio-nav-btn,.studio-close-btn,.studio-toggle-pill,.studio-primary-btn,.sample-chip) {
+  border-radius:2px;box-shadow:none;background:transparent;border:1px solid #76513655;
+  font:500 13px/1.2 var(--af-sans);color:var(--af-ink);padding:7px 14px;
+}
+#atelier-modals-portal :is(.studio-primary-btn,.studio-toggle-pill.is-on) {background:#332a20;color:#fbf0db;border-color:#332a20}
+#atelier-modals-portal .studio-close-btn {border:0;color:inherit;font-weight:600;padding-inline:10px}
+@media (hover:hover) and (pointer:fine){
+  #atelier-modals-portal button:not(:disabled):hover {color:var(--af-red);background-color:#9c492a14}
+  #atelier-modals-portal :is(.studio-primary-btn,.studio-toggle-pill.is-on):not(:disabled):hover {background:#473a2c;color:#fff6e5}
+}
+#atelier-modals-portal button:focus-visible, #atelier-modals-portal a:focus-visible, #atelier-modals-portal [tabindex="0"]:focus-visible {
+  outline:2px solid #a8652e;outline-offset:2px;
+}
+#atelier-modals-portal .modal-head {align-items:center;border-bottom:var(--af-line);padding-bottom:10px;margin-bottom:18px}
+#atelier-modals-portal .modal-eyebrow {font:600 clamp(20px,2vw,26px)/1.28 var(--af-serif);color:var(--af-ink)}
+#atelier-modals-portal .modal-subnote {font:13px/1.45 var(--af-sans);color:#6a5643;margin-top:2px}
+#atelier-modals-portal .af-sheet {width:min(980px,100%);transform-origin:top left;transform:none;transition:none;padding:0;display:flex;flex-direction:column;overflow:hidden}
+#atelier-modals-portal .af-mast, #atelier-modals-portal .af-sheet footer {display:flex;align-items:center;justify-content:space-between;flex-shrink:0;margin:0 3.6%;min-height:54px}
+#atelier-modals-portal .af-mast {border-bottom:1px solid #593e2e}
+#atelier-modals-portal .af-sheet .poster-tabs {gap:clamp(12px,2.2vw,32px);margin:0;border:0;flex-wrap:nowrap}
+#atelier-modals-portal .af-sheet button {border:0;box-shadow:none;background:none;border-radius:0;color:inherit;padding:0 4px;font-size:14px;white-space:nowrap}
+#atelier-modals-portal .af-sheet .poster-tab {font-weight:500;min-width:46px}
+#atelier-modals-portal .af-sheet .poster-tab small {font:italic 16px var(--af-serif);color:var(--af-gold);padding-right:5px}
+#atelier-modals-portal .af-sheet .poster-tab.is-active {color:var(--af-red);font-weight:bold;box-shadow:inset 0 -2px var(--af-red)}
+#atelier-modals-portal .af-sheet footer {font:12px var(--af-sans);color:#695541;border-top:var(--af-line)}
+#atelier-modals-portal .af-sheet .studio-close-btn {font:22px var(--af-sans);min-width:44px;padding:0 6px}
+#atelier-modals-portal .af-sheet .studio-close-btn span {font-size:13px;vertical-align:3px;padding-right:4px}
+@media (hover:hover) and (pointer:fine){
+  #atelier-modals-portal .af-sheet :is(a,button):hover {color:var(--af-red);background:none}
+}
+#atelier-modals-portal .af-body {display:grid;grid-template-columns:38% 1fr;align-items:stretch;gap:5%;padding:3.4% 3.6%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+:where(#atelier-app, #atelier-modals-portal) .af-front {overflow:hidden;display:flex;flex-direction:column;position:relative;background:var(--af-fibre),#ebd8b7;min-height:440px;box-shadow:1px 2px 3px #4e392642,inset 0 0 15px #915a2a15}
+:where(#atelier-app, #atelier-modals-portal) .af-front .af-label {display:flex;justify-content:space-between;align-items:center;margin:7% 8% 0;padding-bottom:4%;border-bottom:1.5px solid;font:700 24px var(--af-serif);position:relative;z-index:1}
+:where(#atelier-app, #atelier-modals-portal) .af-front .af-label small {font:11.5px var(--af-mono);letter-spacing:1.5px}
+:where(#atelier-app, #atelier-modals-portal) .af-front :is(.af-portrait,.af-index,.af-manifest) {position:relative;flex:1;overflow:hidden}
+:where(#atelier-app, #atelier-modals-portal) .af-front .af-portrait i {width:77%;right:8%;top:7%}
+:where(#atelier-app, #atelier-modals-portal) .af-front .af-portrait img {position:absolute;height:173%;max-width:none;left:60%;transform:translateX(-48%);top:1%;filter:sepia(.26) contrast(1.08)}
+:where(#atelier-app, #atelier-modals-portal) .af-sheet .af-front h2 {position:absolute;left:7%;bottom:7%;font:600 clamp(48px,5.4vw,68px)/.9 var(--af-serif);letter-spacing:-.04em;margin:0;color:#fff1d3;text-shadow:0 1px 2px #20150855}
+:where(#atelier-app, #atelier-modals-portal) .af-portrait:after {content:"";position:absolute;inset:30% 0 0;background:linear-gradient(12deg,#261d11bb,transparent 69%)}
+:where(#atelier-app, #atelier-modals-portal) .af-portrait h2 {z-index:1}
+:where(#atelier-app, #atelier-modals-portal) .af-type1 .af-front {color:#f3dbb4;background:var(--af-fibre),linear-gradient(123deg,#38564a,#1b302a)}
+:where(#atelier-app, #atelier-modals-portal) .af-type1 .af-manifest h2 {top:10%;bottom:auto;font-size:clamp(40px,4.8vw,62px);line-height:1.12;letter-spacing:-.035em;text-shadow:1px 2px #081610}
+:where(#atelier-app, #atelier-modals-portal) .af-type1 .af-sign {bottom:7%;font-size:28px}
+:where(#atelier-app, #atelier-modals-portal) .af-type2 .af-front {color:#7c301e}
+:where(#atelier-app, #atelier-modals-portal) .af-index img {position:absolute;bottom:0;left:0;width:100%;height:60%;object-fit:cover;mix-blend-mode:multiply}
+:where(#atelier-app, #atelier-modals-portal) .af-index .af-index-sub {position:absolute;top:27%;left:8%;right:8%;font:600 12px/1.45 var(--af-mono);letter-spacing:.1em;color:#6e4028}
+:where(#atelier-app, #atelier-modals-portal) .af-type2 .af-index h2 {top:4%;bottom:auto;left:8%;color:inherit;text-shadow:none;font:600 clamp(48px,5.5vw,66px)/1 var(--af-mono);letter-spacing:-.04em}
+:where(#atelier-app, #atelier-modals-portal) .af-editorial {align-self:center;padding-block:6px;font:15.5px/1.76 var(--af-sans);min-width:0}
+:where(#atelier-app, #atelier-modals-portal) .af-editorial h3 {font:600 clamp(24px,2.5vw,32px)/1.3 var(--af-serif);letter-spacing:-.02em;color:var(--af-ink);margin:0 0 8px}
+:where(#atelier-app, #atelier-modals-portal) .af-editorial .af-lead {font:14.5px/1.6 var(--af-sans);color:#694325;margin:0}
+:where(#atelier-app, #atelier-modals-portal) .af-editorial .af-dir-lead {margin-bottom:10px}
+:where(#atelier-app, #atelier-modals-portal) .af-editorial .af-story {font:16.5px/1.84 var(--af-serif);margin:1.05em 0}
+:where(#atelier-app, #atelier-modals-portal) .af-editorial dl {margin:0 0 12px;border-top:var(--af-line);border-bottom:var(--af-line);padding:8px 0}
+:where(#atelier-app, #atelier-modals-portal) .af-editorial dl div {display:grid;grid-template-columns:24% 1fr;font:14px/2 var(--af-sans)}
+:where(#atelier-app, #atelier-modals-portal) .af-editorial dt {color:#7e4e30}
+:where(#atelier-app, #atelier-modals-portal) .af-editorial dd {margin:0}
+#atelier-modals-portal .af-contacts :is(.poster-link-pill,div) {display:flex;justify-content:space-between;align-items:center;min-height:44px;width:100%;border-bottom:var(--af-line);font:500 14px var(--af-sans);border-radius:0;box-shadow:none;padding:0;background:none;border-width:0 0 1px;transform:none}
+#atelier-modals-portal .af-contacts a {color:inherit;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+#atelier-modals-portal .af-contacts button, :where(#atelier-app, #atelier-modals-portal) .af-contacts .poster-link-pill span {color:var(--af-red);font:14px var(--af-sans)}
+:where(#atelier-app, #atelier-modals-portal) .af-editorial ol {padding:0;margin:24px 0 0;list-style:none}
+:where(#atelier-app, #atelier-modals-portal) .af-editorial li {display:grid;grid-template-columns:12% 1fr;font:17.5px/1.72 var(--af-serif);padding:14px 0;border-top:var(--af-line)}
+:where(#atelier-app, #atelier-modals-portal) .af-editorial li em {color:var(--af-red);font:italic 24px Georgia}
+#atelier-modals-portal .af-directory .poster-chapter-btn {display:grid;grid-template-columns:12% 1fr auto;align-items:center;gap:7px;padding:9px 2px;border:0;border-top:var(--af-line);min-height:62px;white-space:normal;transform:none;box-shadow:none;text-align:left;background:transparent}
+#atelier-modals-portal .af-directory .poster-chapter-btn:hover {transform:none;box-shadow:none;border-color:transparent;border-top-color:#68472745;background:transparent}
+@media (hover:hover) and (pointer:fine){
+  #atelier-modals-portal .af-directory .poster-chapter-btn:not(.is-current):hover {transform:translateX(3px);box-shadow:none;border-top-color:#68472745;background:#9c492a0a}
+}
+:where(#atelier-app, #atelier-modals-portal) .af-directory b {font:600 21px var(--af-mono);color:var(--af-red)}
+:where(#atelier-app, #atelier-modals-portal) .af-directory strong {font:600 19px var(--af-serif)}
+:where(#atelier-app, #atelier-modals-portal) .af-directory i {font:italic 15px var(--af-serif);margin-left:5px;color:#6e5641}
+:where(#atelier-app, #atelier-modals-portal) .af-directory small {display:block;font:12.5px/1.5 var(--af-sans);color:#604f3f;margin-top:3px}
+:where(#atelier-app, #atelier-modals-portal) .af-directory em {font:17px var(--af-sans);color:var(--af-red);padding-left:6px}
+:where(#atelier-app, #atelier-modals-portal) .af-directory .is-current em {font-size:12px;color:#6e5641}
+
+/* Responsive Mobile Dedicated Composition */
+@media(max-width:768px){
+  #atelier-modals-portal .at-modal-backdrop {padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
+  #atelier-modals-portal .modal-shell:not(.af-sheet) {padding:14px}
+  #atelier-modals-portal .modal-eyebrow {font-size:18px}
+  #atelier-modals-portal .modal-subnote {font-size:12px}
+  #atelier-modals-portal .modal-head {margin-bottom:12px;padding-bottom:8px}
+  #atelier-modals-portal .studio-close-btn {white-space:nowrap}
+  #atelier-modals-portal .af-mast, #atelier-modals-portal .af-sheet footer {min-height:48px;margin-inline:4.5%}
+  #atelier-modals-portal .af-sheet .poster-tabs {gap:14px}
+  #atelier-modals-portal .af-sheet .poster-tab small {font-size:13px;padding-right:2px}
+  #atelier-modals-portal .af-sheet .studio-close-btn span {display:none}
+  #atelier-modals-portal .af-sheet .studio-close-btn {font-size:25px}
+  #atelier-modals-portal .af-body {display:block;padding:16px 5%}
+  #atelier-modals-portal .af-sheet footer {font-size:11px}
+  #atelier-modals-portal .af-sheet footer button {font-size:13px}
+  :where(#atelier-app, #atelier-modals-portal) .af-front {height:clamp(152px,23svh,220px);min-height:0;margin-bottom:12px}
+  :where(#atelier-app, #atelier-modals-portal) .af-front .af-label {position:absolute;top:11px;left:6%;margin:0;font-size:15px;border:0;padding:0}
+  :where(#atelier-app, #atelier-modals-portal) .af-front .af-label small {display:none}
+  :where(#atelier-app, #atelier-modals-portal) .af-front .af-portrait img {height:214%;left:74%;top:-4%}
+  :where(#atelier-app, #atelier-modals-portal) .af-front .af-portrait i {width:52%;right:4%;top:5%}
+  :where(#atelier-app, #atelier-modals-portal) .af-sheet .af-portrait h2 {font-size:clamp(36px,5.2svh,52px);left:6%;bottom:10%}
+  :where(#atelier-app, #atelier-modals-portal) .af-type1 .af-manifest h2 {font-size:clamp(26px,4svh,36px);left:6%;top:24%}
+  :where(#atelier-app, #atelier-modals-portal) .af-type1 .af-sign {font-size:20px}
+  :where(#atelier-app, #atelier-modals-portal) .af-type1 .af-sun {width:65%;transform:translateY(32%)}
+  :where(#atelier-app, #atelier-modals-portal) .af-type2 .af-front {height:108px}
+  :where(#atelier-app, #atelier-modals-portal) .af-type2 .af-index h2 {font-size:34px;top:36px;left:6%}
+  :where(#atelier-app, #atelier-modals-portal) .af-type2 .af-index .af-index-sub {top:76px;left:6%;right:38%;font-size:10.5px}
+  :where(#atelier-app, #atelier-modals-portal) .af-index img {height:100%;width:35%;left:auto;right:0}
+  :where(#atelier-app, #atelier-modals-portal) .af-editorial h3 {font-size:22px;margin-bottom:7px}
+  :where(#atelier-app, #atelier-modals-portal) .af-editorial .af-lead {font-size:13.5px}
+  :where(#atelier-app, #atelier-modals-portal) .af-editorial .af-story {font-size:15px;line-height:1.72;margin:10px 0}
+  :where(#atelier-app, #atelier-modals-portal) .af-editorial ol {margin-top:12px}
+  :where(#atelier-app, #atelier-modals-portal) .af-editorial li {font-size:15.5px;padding:11px 0}
+  :where(#atelier-app, #atelier-modals-portal) .af-editorial dl div {font-size:13px}
+  #atelier-modals-portal .af-directory .poster-chapter-btn {min-height:60px;padding:8px 0}
+  :where(#atelier-app, #atelier-modals-portal) .af-directory strong {font-size:17px}
+  :where(#atelier-app, #atelier-modals-portal) .af-directory b {font-size:18px}
+  :where(#atelier-app, #atelier-modals-portal) .af-directory i {font-size:14px}
+  :where(#atelier-app, #atelier-modals-portal) .af-directory small {font-size:12px}
+}
+
+/* Mobile Portrait Framed Gallery Aperture — generous breathing room below nav & above dock */
+@media(max-width:768px) and (orientation:portrait){
+  #sec-home>.story-shell {
+    display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+    padding:calc(var(--fin-nav-h,60px) + 22px) 0 82px!important;
+    background:var(--af-fibre,#231b14),#1e1710!important;
+  }
+  #sec-home #atelier-app {
+    width:100%!important;
+    height:min(144vw,100%)!important;
+    overflow:visible!important;
+    box-shadow:0 0 0 1px #dac69c38,0 14px 36px #0c070488;
+  }
+  #sec-home #atelier-app:before {height:8%;background:linear-gradient(#190f0858,transparent)}
+  #sec-home #atelier-app .spatial-stage {overflow:hidden}
+  #sec-home #atelier-app #atelier-dock {
+    width:100%!important;bottom:auto!important;top:calc(100% + 10px)!important;
+    left:50%!important;gap:2px;transform:translateX(-50%)!important;
+  }
+  #sec-home #atelier-app #atelier-dock .dock-bar {width:96%;border:0!important;background:none!important;box-shadow:none;justify-content:space-around}
+  #sec-home #atelier-app #atelier-dock .dock-btn {padding:0 6px!important;font-size:13px!important}
+  #sec-home #atelier-app .at-mobile-pan-cue {top:60%;padding:6px 10px;min-height:44px}
+  #sec-home #atelier-app .hotspot-vinyl .hotspot-pin {transform:translate(-50%,22px)}
+}
+@media(orientation:landscape) and (max-height:600px){
+  #sec-home #atelier-app #atelier-topbar {right:8px!important;top:auto!important;bottom:5px}
+  #sec-home #atelier-app #atelier-dock {left:8px;bottom:5px;transform:none}
+  #sec-home #atelier-dock .dock-hint {display:none}
+  #sec-home #atelier-app #atelier-dock .dock-btn, #sec-home #atelier-app #atelier-topbar .hud-pill {padding:0 6px!important;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  #atelier-app .af-wall, #atelier-app .af-frame, #atelier-modals-portal .at-modal-backdrop, #atelier-modals-portal .modal-shell, 
+  #atelier-modals-portal button, #sec-home #atelier-app .hud-pill, #sec-home #atelier-app .dock-btn {
+    transition-duration:1ms!important;animation:none!important;
+  }
+}
+
+/* ---------- 4. Hardcover Book, Walnut Turntable & 16mm Mechanical Projector ---------- */
+/* ==================== MATERIAL & MECHANICAL CLOSE-UP STUDIES ==================== */
+/* 1. HARDCOVER READING LOG — Oxblood buckram, gilt tooling, curved page physics   */
+/* 2. WALNUT DIRECT-DRIVE TURNTABLE — Oiled walnut, anisotropic vinyl, gimbal arm   */
+/* 3. VINTAGE 16MM PROJECTOR — Olive enamel, dual reels, gear train, optical beam   */
+
+/* ---------- 1. HARDCOVER READING LOG ---------- */
+#atelier-modals-portal .book-shell{width:min(920px,100%)}
+#atelier-modals-portal .book-stage{
+  position:relative;min-height:434px;padding:14px 10px 10px;
+  perspective:2100px;perspective-origin:50% 44%;
+}
+/* Closed Linen-Buckram Hardcover */
+#atelier-modals-portal .book-hardcover-closed{
+  position:relative;width:306px;height:408px;border-radius:3px 10px 10px 3px;
+  background:
+    var(--af-fibre),
+    repeating-linear-gradient(90deg,rgba(255,235,205,.03) 0 1px,transparent 1px 4px),
+    repeating-linear-gradient(0deg,rgba(18,6,4,.05) 0 1px,transparent 1px 4px),
+    linear-gradient(132deg,#6a241f 0%,#4e1815 52%,#330f0d 100%);
+  border:1px solid #caa26480;
+  box-shadow:
+    -14px 20px 38px rgba(14,8,4,.46),
+    -4px 8px 14px rgba(14,8,4,.28),
+    inset 2px 1px 0 rgba(255,222,168,.24),
+    inset -7px 0 0 #efe5d2,
+    inset -9px 0 2px rgba(58,34,20,.38);
+  padding:28px 26px 28px 40px;
+  color:#f5ead6;
+}
+#atelier-modals-portal .hardcover-spine{
+  left:0;width:28px;border-radius:3px 0 0 3px;
+  background:
+    repeating-linear-gradient(180deg,transparent 0 64px,#d9b47288 64px 66px,#240908 66px 70px,#d9b47266 70px 71px,transparent 71px 80px),
+    linear-gradient(90deg,#240a08 0%,#5c201b 28%,#732b24 52%,#3c1210 86%,#230908 100%);
+  box-shadow:inset -1px 0 2px rgba(255,220,165,.22),2px 0 6px rgba(0,0,0,.32);
+}
+#atelier-modals-portal .hardcover-foil{
+  position:relative;border:1px solid #d9b5748a;outline:1px solid #d9b57444;outline-offset:-5px;
+  padding:34px 18px 28px;
+}
+#atelier-modals-portal .foil-eyebrow{font-family:var(--af-mono);font-size:10px;letter-spacing:.24em;color:#e6c588}
+#atelier-modals-portal .foil-title{font-family:var(--af-serif);font-size:30px;letter-spacing:.14em;color:#f2d69f;text-shadow:0 1px 1px #240a08}
+#atelier-modals-portal .foil-sub{font:12.5px/1.6 var(--af-serif);color:#ebdcc4cc;margin-top:12px}
+#atelier-modals-portal .foil-cta{
+  margin-top:26px;border-radius:1px;padding:7px 14px;
+  background:#220b097a;border:1px solid #dfc08875;color:#fae5bc;font:12px var(--af-sans);
+}
+#atelier-modals-portal .af-mark{
+  position:absolute;bottom:14px;right:20px;font-size:15px;color:#dfc0888c;pointer-events:none;
+}
+#atelier-modals-portal .af-foreedge{
+  position:absolute;right:0;top:5px;bottom:5px;width:8px;border-radius:0 6px 6px 0;pointer-events:none;
+  background:repeating-linear-gradient(90deg,#efe5d1 0 1px,#d8c8ae 1px 2px);
+}
+#atelier-modals-portal .hardcover-ribbon{
+  right:42px;bottom:-18px;width:13px;height:30px;
+  background:linear-gradient(90deg,#7a251d,#a53a2e 45%,#742119);
+  box-shadow:2px 4px 8px rgba(0,0,0,.36);
+}
+
+/* Open 3D Book Spread with Leather Boards, Stacked Fore-Edges & Stitched Gutter */
+#atelier-modals-portal .book-spread-3d{
+  position:relative;width:min(820px,100%);height:418px;
+  transform-style:preserve-3d;animation:none;
+  --af-backshade:0;--af-lstack:5px;--af-rstack:8px;
+}
+#atelier-modals-portal .book-board-back{
+  inset:-10px -13px;border-radius:4px;
+  background:
+    var(--af-fibre),
+    linear-gradient(90deg,#5b201c 0%,#441614 48.2%,#230a09 50%,#441614 51.8%,#5b201c 100%);
+  border:1px solid #c59b5c58;
+  box-shadow:0 22px 44px rgba(14,8,4,.42),0 6px 12px rgba(14,8,4,.24),inset 0 0 0 3px #2e0f0d;
+}
+#atelier-modals-portal .af-stack-left,#atelier-modals-portal .af-stack-right{
+  position:absolute;top:4px;bottom:4px;z-index:1;pointer-events:none;
+  background:repeating-linear-gradient(90deg,#eee3cf 0 1px,#cfc0a5 1px 2px);
+  box-shadow:0 3px 6px rgba(24,14,8,.28);
+}
+#atelier-modals-portal .af-stack-left{left:calc(-1 * var(--af-lstack));width:var(--af-lstack);border-radius:2px 0 0 2px}
+#atelier-modals-portal .af-stack-right{right:calc(-1 * var(--af-rstack));width:var(--af-rstack);border-radius:0 2px 2px 0}
+
+#atelier-modals-portal .book-page{
+  background:
+    var(--af-fibre),
+    linear-gradient(180deg,#faf4e8 0%,#f1e7d5 100%);
+  padding:24px 28px;
+  color:var(--af-ink);
+  transition:filter 160ms ease;
+}
+/* Natural page arch highlight + spine valley shadow */
+#atelier-modals-portal .book-page-left{
+  border-radius:2px 0 0 2px;
+  background:
+    var(--af-fibre),
+    linear-gradient(90deg,#e7dac4 0%,#f7efe1 12%,#fbf6eb 68%,#ede1cc 93%,#d6c4a9 100%);
+  box-shadow:inset 2px 0 0 #d9cab1;
+}
+#atelier-modals-portal .book-page-right{
+  border-radius:0 2px 2px 0;
+  background:
+    var(--af-fibre),
+    linear-gradient(270deg,#e7dac4 0%,#f7efe1 12%,#fbf6eb 68%,#ede1cc 93%,#d6c4a9 100%);
+  box-shadow:inset -2px 0 0 #d9cab1;
+}
+#atelier-modals-portal .book-page-left:after,#atelier-modals-portal .book-page-right:after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:rgba(28,17,10,calc(var(--af-backshade,0) * .55));
+}
+#atelier-modals-portal .page-gutter-shadow{width:46px}
+#atelier-modals-portal .page-gutter-shadow.left{background:linear-gradient(90deg,transparent,rgba(36,22,12,.19))}
+#atelier-modals-portal .page-gutter-shadow.right{background:linear-gradient(270deg,transparent,rgba(36,22,12,.19))}
+#atelier-modals-portal .book-spine-crease{
+  width:4px;
+  background:linear-gradient(90deg,rgba(28,16,8,.32),rgba(255,244,222,.28),rgba(28,16,8,.36));
+}
+#atelier-modals-portal .book-ribbon-marker{
+  top:-10px;left:calc(50% + 14px);width:12px;height:52px;
+  background:linear-gradient(90deg,#7a251d,#a63b2e 48%,#742119);
+  filter:drop-shadow(1px 3px 3px rgba(24,12,6,.32));
+}
+
+/* Hinged Cover Animation & Multi-Strip Constrained Curved 3D Page Turn */
+#atelier-modals-portal .af-hinge{
+  position:absolute!important;display:block!important;top:-8px;left:50%;width:calc(50% + 10px)!important;height:calc(100% + 16px)!important;
+  transform-origin:left center;transform-style:preserve-3d;z-index:20;pointer-events:none;
+}
+#atelier-modals-portal .af-hinge-front,#atelier-modals-portal .af-hinge-back{
+  position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+}
+#atelier-modals-portal .af-hinge-front{
+  width:100%!important;height:100%!important;display:flex!important;
+  box-shadow:0 16px 34px rgba(14,8,4,.42);
+}
+#atelier-modals-portal .af-hinge-back{
+  transform:rotateY(180deg);border-radius:10px 3px 3px 10px;
+  background:var(--af-fibre),linear-gradient(115deg,#eee4d1,#e3d5bd 60%,#d8c7ab);
+  border:7px solid #4d1916;
+  box-shadow:inset 0 0 0 1px #b58d5270,inset -14px 0 24px rgba(36,20,10,.22),0 16px 32px rgba(14,8,4,.32);
+}
+#atelier-modals-portal .af-hinge-back:after{
+  content:"EX LIBRIS";position:absolute;inset:26px;border:1px solid #91663448;
+  display:grid;place-items:center;font:600 13px var(--af-serif);letter-spacing:.26em;color:#82624280;
+}
+#atelier-modals-portal .book-turning-leaf{
+  position:absolute;top:0;left:50%;width:50%;height:100%;
+  transform-origin:left center;transform-style:preserve-3d;z-index:12;
+  pointer-events:none;transition:none!important;transform:none;
+}
+#atelier-modals-portal .af-segment{
+  position:absolute;top:0;left:0;height:100%;
+  transform-origin:left center;transform-style:preserve-3d;
+  will-change:transform;
+}
+#atelier-modals-portal .af-plane{
+  position:absolute;inset:0;overflow:hidden;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+}
+#atelier-modals-portal .af-plane.af-verso{transform:rotateY(180deg)}
+#atelier-modals-portal .af-plane:after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:rgba(28,16,8,var(--shade,0));
+}
+#atelier-modals-portal .af-plane .leaf-face{
+  position:absolute;top:0;bottom:0;inset:auto;height:100%;
+  background:var(--af-fibre),linear-gradient(90deg,#ebe0cd 0%,#faf4e8 18%,#f3ead8 100%);
+  box-shadow:none;padding:24px 28px;backface-visibility:visible;
+}
+#atelier-modals-portal .af-plane.af-verso .leaf-face{
+  background:var(--af-fibre),linear-gradient(270deg,#ebe0cd 0%,#faf4e8 18%,#f3ead8 100%);
+}
+
+/* Editorial Book Interior Typography & Tipped-In Illustration Plate */
+#atelier-modals-portal .book-plate-wrap{
+  width:228px;border-radius:1px;overflow:visible;box-shadow:none;
+  display:flex;justify-content:center;
+}
+#atelier-modals-portal .book-plate-photo{
+  width:224px;padding:10px 10px 28px;
+  background:var(--af-fibre),#fcf7ed;
+  border:1px solid #9672444d;
+  box-shadow:0 1px 0 #fff,0 10px 22px rgba(34,21,11,.18),0 2px 5px rgba(34,21,11,.12);
+  border-radius:1px;
+}
+#atelier-modals-portal .plate-folio-mark{font-family:var(--af-mono);font-size:9.5px;letter-spacing:.16em;color:#735e4a}
+#atelier-modals-portal .book-plate-caption{
+  border-top:var(--af-line);padding-top:8px;margin-top:8px;
+  font:12px/1.3 var(--af-sans);color:#6a5644;
+}
+#atelier-modals-portal .book-year{font-family:var(--af-mono);color:var(--af-red);font-weight:600}
+#atelier-modals-portal .book-meta-row{
+  font-family:var(--af-mono);font-size:11px;letter-spacing:.06em;color:#755d47;margin-bottom:8px;
+}
+#atelier-modals-portal .book-foley-badge{
+  border-radius:1px;padding:2px 8px;background:none;
+  border:1px solid #91663452;color:#74502b;font:11px var(--af-sans);
+}
+#atelier-modals-portal .book-title{font:600 23px/1.32 var(--af-serif);color:var(--af-ink)}
+#atelier-modals-portal .book-author{font:13.5px/1.4 var(--af-sans);color:#785b42;margin-top:4px}
+#atelier-modals-portal .book-divider{width:46px;height:1.5px;background:var(--af-red);margin:13px 0}
+#atelier-modals-portal .book-note{font:14px/1.8 var(--af-sans);color:#2d251e}
+#atelier-modals-portal .book-quote{
+  margin:14px 0 0;padding:10px 14px;border-left:2px solid var(--af-red);
+  background:#b48a5414;font:italic 13.5px/1.68 var(--af-serif);color:#49382a;
+}
+#atelier-modals-portal .book-shell .modal-foot{
+  border-top:var(--af-line);padding-top:12px;margin-top:18px;
+}
+#atelier-modals-portal .book-dots{gap:4px}
+#atelier-modals-portal .book-dot{
+  width:auto;height:auto;min-width:44px;min-height:44px;border-radius:2px;
+  background:transparent;border:1px solid transparent;
+  font:600 12.5px var(--af-mono);color:#755e49;transform:none;
+}
+#atelier-modals-portal .book-dot.is-active{
+  background:transparent;color:var(--af-red);border-bottom:2px solid var(--af-red);
+  transform:none;
+}
+
+/* ---------- 2. WALNUT DIRECT-DRIVE VINYL CONSOLE ---------- */
+#atelier-modals-portal .vinyl-shell{width:min(980px,100%)}
+#atelier-modals-portal .vinyl-grid{grid-template-columns:392px 1fr;gap:24px;align-items:start}
+
+/* Oiled Walnut Plinth with Realistic Grain, Slotted Brass Screws & Strobe Nameplate */
+#atelier-modals-portal .turntable-plinth{
+  height:308px;border-radius:3px;padding-left:26px;
+  background:
+    repeating-linear-gradient(88deg,rgba(255,214,162,.025) 0 2px,rgba(20,10,4,.07) 2px 5px,transparent 5px 11px),
+    repeating-linear-gradient(92deg,rgba(46,24,10,.09) 0 1px,transparent 1px 7px),
+    radial-gradient(ellipse at 24% 18%,#754b2c 0%,#4d2f1a 52%,#2e1b0e 100%);
+  border:1px solid #b58d5260;
+  box-shadow:
+    inset 0 1px 0 rgba(255,232,190,.28),
+    inset 0 -3px 10px rgba(10,5,2,.55),
+    0 18px 34px rgba(16,9,5,.36),
+    0 4px 10px rgba(16,9,5,.24);
+}
+#atelier-modals-portal .af-screws{
+  position:absolute;inset:10px;pointer-events:none;
+  background:
+    radial-gradient(circle at 4px 4px,#d9b97c 0 2.6px,#4b3316 3.1px,transparent 3.8px),
+    radial-gradient(circle at calc(100% - 4px) 4px,#d9b97c 0 2.6px,#4b3316 3.1px,transparent 3.8px),
+    radial-gradient(circle at 4px calc(100% - 4px),#d9b97c 0 2.6px,#4b3316 3.1px,transparent 3.8px),
+    radial-gradient(circle at calc(100% - 4px) calc(100% - 4px),#d9b97c 0 2.6px,#4b3316 3.1px,transparent 3.8px);
+}
+#atelier-modals-portal .af-drive{
+  position:absolute;left:16px;bottom:13px;display:flex;align-items:center;gap:7px;
+  padding:4px 8px;border-radius:1px;background:#1a130ed6;border:1px solid #b9935568;
+  font:600 8.5px/1.25 var(--af-mono);letter-spacing:.09em;color:#e6cc99;z-index:3;
+}
+#atelier-modals-portal .af-drive i{
+  width:6px;height:6px;border-radius:50%;background:#5c4428;display:block;
+  transition:background-color 220ms ease,box-shadow 220ms ease;
+}
+#atelier-modals-portal .state-playing .af-drive i,
+#atelier-modals-portal .state-dropping .af-drive i{background:#f3b552;box-shadow:0 0 8px #f3b552}
+#atelier-modals-portal .af-switch{
+  position:absolute;right:14px;bottom:14px;width:16px;height:28px;border-radius:2px;
+  background:linear-gradient(180deg,#251d17,#140f0c);border:1px solid #9e7d4768;z-index:2;
+}
+#atelier-modals-portal .af-switch:after{
+  content:"";position:absolute;left:3px;right:3px;top:4px;height:10px;border-radius:1px;
+  background:linear-gradient(180deg,#e5c991,#9a773c);transition:transform 180ms var(--af-ease-out);
+}
+#atelier-modals-portal .state-playing .af-switch:after{transform:translateY(9px)}
+#atelier-modals-portal .af-rest{
+  position:absolute;right:23px;top:156px;width:14px;height:14px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#d9ba7f,#7b5c2c);
+  border:2px solid #2b1d12;box-shadow:0 3px 6px rgba(0,0,0,.45);z-index:2;
+}
+#atelier-modals-portal .af-rest:after{
+  content:"";position:absolute;left:-4px;top:4px;width:18px;height:4px;border-radius:1px;
+  background:#1f1916;border:1px solid #a8864b;
+}
+
+/* Machined Aluminum Platter Well, Stroboscope Rim & Rubber Mat */
+#atelier-modals-portal .turntable-platter-well{
+  position:relative;width:248px;height:248px;border-radius:50%;
+  background:radial-gradient(circle,#262423 0%,#141212 72%,#0b0a0a 100%);
+  border:6px solid #a89c8a;
+  box-shadow:
+    inset 0 0 0 2px #52483c,
+    inset 0 6px 16px rgba(0,0,0,.8),
+    0 12px 26px rgba(0,0,0,.48);
+}
+#atelier-modals-portal .af-strobe-rim{
+  position:absolute;inset:-5px;border-radius:50%;pointer-events:none;
+  background:repeating-conic-gradient(from 0deg,rgba(255,245,222,.58) 0deg 1.4deg,transparent 1.4deg 4.5deg);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3.5px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3.5px));
+}
+#atelier-modals-portal .af-mat-rings{
+  position:absolute;inset:12px;border-radius:50%;pointer-events:none;
+  background:
+    radial-gradient(circle,transparent 0 18%,rgba(255,255,255,.045) 18.5% 19.5%,transparent 20% 48%,rgba(255,255,255,.04) 48.5% 49.5%,transparent 50% 80%,rgba(255,255,255,.04) 80.5% 81.5%,transparent 82%),
+    radial-gradient(circle,#1e1c1b 0%,#131212 100%);
+}
+#atelier-modals-portal .turntable-platter{width:224px;height:224px}
+
+/* Idle = clean empty rubber mat + exposed brass center spindle; Mounted = dead-centered LP! */
+#atelier-modals-portal .turntable-platter:not(.has-disc) .vinyl-disc{
+  opacity:0;transform:scale(.95);pointer-events:none;
+}
+#atelier-modals-portal .turntable-platter:not(.has-disc):after{
+  content:"";position:absolute;inset:0;margin:auto;width:10px;height:10px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#f6e4bd,#8d6c37);
+  box-shadow:0 2px 5px rgba(0,0,0,.6);
+}
+#atelier-modals-portal .turntable-platter.has-disc .vinyl-disc{opacity:1;transform:none}
+#atelier-modals-portal .turntable-platter.is-spinning .vinyl-disc{animation:none!important}
+
+/* Anisotropic Vinyl Disc: micro-grooves + track bands + fixed room-light sheen cone */
+#atelier-modals-portal .vinyl-disc{
+  background:radial-gradient(circle,#18181b 0%,#0f0f11 72%,#1a1a1d 98%,#0a0a0c 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,235,200,.14),0 6px 18px rgba(0,0,0,.62);
+}
+#atelier-modals-portal .vinyl-grooves{
+  inset:3px;border-radius:50%;
+  background:
+    radial-gradient(circle,transparent 0 33.5%,rgba(255,255,255,.09) 34%,transparent 35% 55%,rgba(0,0,0,.55) 55.5% 56.5%,transparent 57% 78%,rgba(0,0,0,.52) 78.5% 79.4%,transparent 80% 95.5%,rgba(255,255,255,.07) 96%,transparent 97%),
+    repeating-radial-gradient(circle at center,rgba(255,244,225,.055) 0 .6px,rgba(0,0,0,.28) 1.2px,rgba(255,244,225,.02) 2.2px);
+}
+#atelier-modals-portal .vinyl-sheen{
+  background:
+    conic-gradient(from 18deg,
+      transparent 0deg,
+      rgba(255,238,204,.24) 24deg,
+      rgba(255,246,226,.09) 44deg,
+      transparent 68deg,
+      transparent 175deg,
+      rgba(255,236,198,.20) 202deg,
+      rgba(255,246,226,.07) 222deg,
+      transparent 248deg);
+  mix-blend-mode:screen;
+}
+#atelier-modals-portal .vinyl-label{
+  left:0;right:0;top:0;bottom:0;margin:auto;transform:none!important;
+  width:76px;height:76px;
+  box-shadow:inset 0 0 0 2px rgba(255,242,216,.34),0 0 0 2px #0b0a0a;
+  font:600 10.5px var(--af-mono);letter-spacing:.08em;
+}
+#atelier-modals-portal .vinyl-label-ring{inset:5px;border:1px solid rgba(255,242,216,.44)}
+#atelier-modals-portal .vinyl-spindle{
+  left:0;right:0;top:0;bottom:0;margin:auto;transform:none!important;
+  width:10px;height:10px;z-index:3;
+  box-shadow:0 1px 3px rgba(0,0,0,.7),inset 0 1px 1px #fff4dc;
+}
+#atelier-modals-portal .af-radius{
+  position:absolute;inset:0;margin:auto;width:22px;height:22px;border-radius:50%;
+  border:1px solid rgba(255,235,195,.22);pointer-events:none;z-index:2;
+}
+#atelier-modals-portal .af-in-hand{
+  border-radius:50%;box-shadow:0 22px 44px rgba(10,6,3,.55),0 6px 14px rgba(10,6,3,.35)!important;
+}
+
+/* Articulated Gimbaled Brass Tonearm */
+#atelier-modals-portal .tonearm-pivot{
+  right:28px;top:30px;width:50px;height:50px;
+  transform-origin:25px 25px;
+  transform:rotate(-11deg);
+  transition:transform 480ms var(--af-ease-out);
+  --af-track:0deg;
+}
+#atelier-modals-portal .tonearm-pivot.is-swinging{transform:rotate(24deg)}
+#atelier-modals-portal .tonearm-pivot.is-engaged{transform:rotate(calc(34deg + var(--af-track,0deg)))}
+#atelier-modals-portal .tonearm-base{
+  position:relative;width:50px;height:50px;
+  background:radial-gradient(circle at 32% 30%,#edd198,#9f783b 68%,#5d421d 100%);
+  border:2px solid #2b1d12;
+  box-shadow:0 8px 16px rgba(0,0,0,.48),inset 0 1px 2px #fff2d2;
+}
+#atelier-modals-portal .af-gimbal-ring{
+  position:absolute;inset:7px;border-radius:50%;
+  border:2px solid #2f2014;
+  background:radial-gradient(circle at 38% 35%,#3b2d22,#1a1410);
+  box-shadow:inset 0 1px 2px #e5c68a55;
+}
+#atelier-modals-portal .tonearm-wand{
+  left:22px;top:22px;width:6px;height:168px;border-radius:3px;
+  background:linear-gradient(90deg,#f2d8a3 0%,#b8904f 52%,#6e5022 100%);
+  box-shadow:4px 8px 12px rgba(0,0,0,.42);
+}
+#atelier-modals-portal .tonearm-counterweight{
+  top:-30px;left:-8px;width:22px;height:22px;border-radius:3px;
+  background:repeating-linear-gradient(90deg,#2f2620 0 2px,#1d1714 2px 4px);
+  border:1.5px solid #cba566;
+  box-shadow:0 4px 8px rgba(0,0,0,.45);
+}
+#atelier-modals-portal .tonearm-headshell{
+  bottom:-16px;left:-7px;width:18px;height:28px;border-radius:2px;
+  background:linear-gradient(180deg,#2d2724,#161311);
+  border:1px solid #d9b678;transform:rotate(19deg);
+  box-shadow:2px 6px 10px rgba(0,0,0,.45);
+}
+#atelier-modals-portal .tonearm-headshell:before{
+  content:"";position:absolute;right:-6px;top:5px;width:7px;height:2px;
+  background:#dfbe83;border-radius:1px;
+}
+#atelier-modals-portal .turntable-rpm-lamp{display:none}
+
+/* Vinyl Editorial Now-Playing & Sleeve Crate */
+#atelier-modals-portal .vinyl-now-playing{
+  background:transparent;border:0;border-top:var(--af-line);border-bottom:var(--af-line);
+  border-radius:0;padding:12px 0;
+}
+#atelier-modals-portal .vinyl-status-line{font-family:var(--af-mono);font-size:11px;letter-spacing:.04em;color:var(--af-red)}
+#atelier-modals-portal .vinyl-track-title{font:600 20px/1.3 var(--af-serif);color:var(--af-ink);margin-top:3px}
+#atelier-modals-portal .vinyl-track-meta{font-size:12.5px;color:#685543;margin-top:3px}
+#atelier-modals-portal .vinyl-source-pill{
+  border-radius:1px;background:none;border:1px solid #91663455;color:#734f29;font:11px var(--af-mono);padding:2px 7px;
+}
+#atelier-modals-portal .vinyl-prog-bar{height:3px;border-radius:0;background:#6847272e}
+#atelier-modals-portal .vinyl-prog-fill{background:var(--af-red)}
+#atelier-modals-portal .vinyl-controls{gap:6px}
+#atelier-modals-portal .vinyl-controls button{padding:6px 12px}
+#atelier-modals-portal .vinyl-section-head h4{font:600 15px var(--af-serif);color:var(--af-ink)}
+#atelier-modals-portal .vinyl-crate-row{gap:12px;margin-bottom:16px;padding-right:10px;overflow:hidden}
+#atelier-modals-portal .vinyl-sleeve-card{
+  border-radius:2px;background:none;border:0;min-height:auto;padding:0;
+}
+#atelier-modals-portal .sleeve-art{
+  border-radius:1px;border:1px solid #5c3f2644;
+  box-shadow:inset 4px 0 0 rgba(255,244,225,.28),inset -1px 0 2px rgba(0,0,0,.22),0 8px 16px rgba(24,14,8,.20);
+  transition:transform 200ms var(--af-ease-out),border-color 180ms ease;
+}
+#atelier-modals-portal .vinyl-sleeve-card.is-selected .sleeve-art{border-color:var(--af-red);box-shadow:0 0 0 1px var(--af-red),0 10px 18px rgba(24,14,8,.24)}
+#atelier-modals-portal .sleeve-peek-disc{
+  top:6px;right:2px;width:72%;
+  background:radial-gradient(circle,#c99a56 0 17%,#161517 18% 96%,#2b2a2d 100%);
+  box-shadow:2px 4px 10px rgba(0,0,0,.3);
+  transition:transform 260ms var(--af-ease-out);
+}
+@media (hover:hover) and (pointer:fine){
+  #atelier-modals-portal .vinyl-sleeve-card:hover .sleeve-peek-disc{transform:translate(18%,-6%)}
+}
+#atelier-modals-portal .vinyl-sleeve-card.is-slid .sleeve-peek-disc{transform:translate(22%,-12%)}
+#atelier-modals-portal .sleeve-name{font:600 12px/1.3 var(--af-serif);color:var(--af-ink)}
+#atelier-modals-portal .sleeve-artist{font-size:11px;color:#6c5845}
+#atelier-modals-portal .vinyl-queue-head{
+  font:600 12px var(--af-mono);letter-spacing:.06em;color:#6c5845;
+  padding-bottom:6px;border-bottom:var(--af-line);margin-bottom:4px;
+}
+#atelier-modals-portal .vinyl-queue-list{max-height:192px;gap:0}
+#atelier-modals-portal .vinyl-queue-item{
+  border-radius:0;background:transparent;border:0;border-bottom:1px solid #68472726;
+  padding:8px 6px;min-height:48px;
+}
+#atelier-modals-portal .vinyl-queue-item.is-active{
+  background:#b48a541a;border-left:2px solid var(--af-red);padding-left:8px;
+}
+#atelier-modals-portal .q-idx{color:var(--af-red);font-weight:600}
+#atelier-modals-portal .q-main strong{font:600 13px var(--af-serif);color:var(--af-ink)}
+#atelier-modals-portal .vinyl-importer-box{
+  border-radius:2px;background:#efe6d4;border:1px solid #8a643b55;padding:12px;
+}
+#atelier-modals-portal .vinyl-import-textarea{
+  border-radius:2px;background:#faf5eb;border-color:#7c5b3855;
+}
+
+/* ---------- 3. VINTAGE 16MM MECHANICAL FILM PROJECTOR ---------- */
+#atelier-modals-portal .af-proj-shell{
+  width:min(1000px,100%);
+  background:
+    var(--af-fibre),
+    radial-gradient(ellipse at 22% 18%,#262a23 0%,#191a17 55%,#121210 100%);
+  color:#f0e7d6;
+  box-shadow:0 1px 0 #9f804c80,0 3px 0 #31261a,0 28px 64px rgba(5,4,3,.72);
+}
+#atelier-modals-portal .af-proj-shell .modal-head{border-bottom:1px solid #c5a26538;margin-bottom:16px}
+#atelier-modals-portal .af-proj-shell .modal-eyebrow{color:#f5ebd9}
+#atelier-modals-portal .af-proj-shell .modal-subnote{color:#b7a892}
+#atelier-modals-portal .af-proj-shell :is(.studio-nav-btn,.studio-toggle-pill){
+  color:#eee3cf;border-color:#c5a26548;background:rgba(255,244,224,.04);
+}
+#atelier-modals-portal .af-proj-shell .studio-toggle-pill.is-on{
+  background:#b3884938;border-color:#d8b371;color:#fff2d6;
+}
+#atelier-modals-portal .af-proj-shell .studio-primary-btn{
+  background:#c69e5c;border-color:#c69e5c;color:#1a140e;font-weight:600;
+}
+#atelier-modals-portal .af-proj-shell .studio-close-btn{color:#eee3cf;font-size:20px}
+#atelier-modals-portal .af-proj-shell .studio-close-btn span{font-size:13px;vertical-align:2px;padding-right:4px}
+@media (hover:hover) and (pointer:fine){
+  #atelier-modals-portal .af-proj-shell button:not(:disabled):hover{color:#ffd892;background:rgba(214,175,108,.14)}
+  #atelier-modals-portal .af-proj-shell .studio-primary-btn:not(:disabled):hover{background:#d9b372;color:#15100b}
+}
+
+#atelier-modals-portal .af-proj-shell .proj-theatre{
+  display:grid;grid-template-columns:286px 1fr;gap:26px;align-items:center;
+}
+#atelier-modals-portal .af-proj-shell .proj-rig{
+  position:relative;padding:14px 12px 12px;border-radius:2px;overflow:visible;
+  background:linear-gradient(165deg,#212620 0%,#151814 100%);
+  border:1px solid #b5925444;
+  box-shadow:inset 0 1px 0 rgba(255,234,195,.09),0 14px 30px rgba(0,0,0,.46);
+  gap:8px;
+}
+#atelier-modals-portal .af-proj-svg{
+  display:block;width:100%;height:auto;overflow:visible;
+  filter:drop-shadow(0 8px 14px rgba(0,0,0,.42));
+}
+#atelier-modals-portal .af-proj-svg .af-reel-mounting{
+  animation:afReelMount 640ms var(--af-ease-out);
+}
+@keyframes afReelMount{
+  0%{transform:translate(18px,-18px) scale(.88);opacity:.35}
+  100%{transform:translate(18px,12px) scale(1);opacity:1}
+}
+#atelier-modals-portal .af-proj-svg.is-threading .af-film-base,
+#atelier-modals-portal .af-proj-svg.is-threading .af-film-perfs{
+  stroke-dasharray:260;stroke-dashoffset:260;
+  animation:afThreadPath 760ms var(--af-ease-out) forwards;
+}
+@keyframes afThreadPath{to{stroke-dashoffset:0}}
+#atelier-modals-portal .af-proj-svg.is-lit .af-lens-elem{
+  filter:drop-shadow(0 0 12px rgba(255,222,146,.82));
+}
+
+/* Optically Aligned Volumetric Light Beam Cone from Front Glass Element -> Screen Frame */
+#atelier-modals-portal .af-proj-shell .proj-beam-cone{
+  position:absolute;left:calc(100% - 20px);top:61.5%;
+  width:66px;height:292px;transform:translateY(-54%);
+  clip-path:polygon(0 46%,100% 0%,100% 100%,0 54%);
+  background:
+    radial-gradient(ellipse at 0% 50%,rgba(255,244,205,.72) 0%,rgba(255,224,154,.36) 36%,rgba(255,212,132,0) 100%);
+  opacity:0;pointer-events:none;z-index:3;
+  transition:opacity 280ms var(--af-ease-out);
+}
+#atelier-modals-portal .af-proj-shell .proj-beam-cone.is-lit{
+  opacity:.95;animation:afShutterPulse 135ms steps(2,end) infinite;
+}
+@keyframes afShutterPulse{0%{opacity:.88}50%{opacity:.97}100%{opacity:.91}}
+
+#atelier-modals-portal .proj-rig-meta{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding-top:8px;border-top:1px solid #c5a2652a;
+}
+#atelier-modals-portal .af-proj-shell .proj-gate-badge{
+  font:600 11px var(--af-mono);letter-spacing:.08em;color:#dfc18a;
+}
+#atelier-modals-portal .af-proj-shell .proj-status-pill{
+  font:11px var(--af-mono);color:#d7c8b2;
+}
+
+/* Pull-Down Matte Linen Screen + Weighted Wooden Dowel */
+#atelier-modals-portal .proj-screen-column{min-width:0;position:relative;z-index:4}
+#atelier-modals-portal .af-proj-shell .linen-screen-roller{
+  height:11px;margin:0 -6px;border-radius:3px;
+  background:linear-gradient(180deg,#d8bc82,#7b5e30 62%,#493618);
+  box-shadow:0 4px 10px rgba(0,0,0,.5);
+}
+#atelier-modals-portal .af-proj-shell .linen-screen-frame{
+  border-radius:0;background:#12100e;padding:9px;
+  border:1px solid #d4b98a33;border-top:0;
+  box-shadow:0 18px 36px rgba(0,0,0,.58);
+}
+#atelier-modals-portal .linen-screen-dowel{
+  height:7px;margin:0 10px;border-radius:0 0 3px 3px;
+  background:linear-gradient(180deg,#5b4125,#332212);
+  box-shadow:0 4px 10px rgba(0,0,0,.45);
+}
+#atelier-modals-portal .af-proj-shell .screen-projection-gate{
+  aspect-ratio:16 / 8.8;border-radius:1px;background:#0a0908;
+}
+#atelier-modals-portal .af-proj-shell .linen-screen-frame .screen-poster-art{
+  filter:brightness(.26) contrast(.88) saturate(.68);
+  transition:filter 360ms var(--af-ease-out);
+}
+#atelier-modals-portal .af-proj-shell .linen-screen-frame.is-illuminated .screen-poster-art{
+  filter:brightness(1.02) contrast(1.06) sepia(.05);
+}
+#atelier-modals-portal .af-proj-shell .screen-caption-bar{
+  padding:16px 16px 12px;
+  background:linear-gradient(to top,rgba(10,8,7,.92) 0%,rgba(10,8,7,.42) 60%,transparent 100%);
+}
+#atelier-modals-portal .af-proj-shell .screen-film-title{font:600 21px/1.25 var(--af-serif);color:#fcf4e6}
+#atelier-modals-portal .af-proj-shell .screen-film-sub{font:12px/1.4 var(--af-sans);color:#e2d4becc}
+#atelier-modals-portal .af-proj-shell .screen-stock-badge{
+  border-radius:1px;border-color:#dfbe865c;background:#16110cb3;color:#e6c588;font:10.5px var(--af-mono);
+}
+#atelier-modals-portal .af-proj-shell .proj-film-note{
+  margin:10px 0 12px;font:13.5px/1.66 var(--af-sans);color:#e6dac6d9;
+}
+#atelier-modals-portal .af-proj-shell .proj-controls-row{gap:7px}
+
+/* Darkroom 16mm Contact-Sheet Filmstrip with Sprocket Perforations */
+#atelier-modals-portal .af-proj-shell .proj-filmstrip{
+  position:relative;margin-top:14px;padding:12px 6px;
+  border-top:1px solid #c5a26538;border-bottom:1px solid #c5a26538;
+  background:#0f0e0c;
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;
+}
+#atelier-modals-portal .af-proj-shell .proj-filmstrip:before,
+#atelier-modals-portal .af-proj-shell .proj-filmstrip:after{
+  content:"";position:absolute;left:6px;right:6px;height:4px;pointer-events:none;
+  background:repeating-linear-gradient(90deg,#c9a66760 0 6px,transparent 6px 14px);
+}
+#atelier-modals-portal .af-proj-shell .proj-filmstrip:before{top:3px}
+#atelier-modals-portal .af-proj-shell .proj-filmstrip:after{bottom:3px}
+#atelier-modals-portal .af-proj-shell .filmstrip-cell{
+  border-radius:1px;padding:7px 9px;min-height:58px;
+  background:#1b1815;border:1px solid #c5a26526;
+  justify-content:center;
+}
+#atelier-modals-portal .af-proj-shell .filmstrip-cell.is-active{
+  background:#c69e5c2b;border-color:#e0be7e;
+  box-shadow:inset 0 0 0 1px #e0be7e66;
+}
+#atelier-modals-portal .af-proj-shell .cell-title{font:600 12px/1.3 var(--af-serif);color:#f6ecda}
+#atelier-modals-portal .af-proj-shell .cell-num,#atelier-modals-portal .af-proj-shell .cell-year{font-size:10px;color:#d6b274}
+
+/* ---------- DEDICATED MOBILE OBJECT COMPOSITIONS (<=768px) ---------- */
+@media(max-width:768px){
+  /* Book mobile */
+  #atelier-modals-portal .book-stage{min-height:0;padding:4px 0}
+  #atelier-modals-portal .book-hardcover-closed{width:min(276px,84vw);height:352px;padding:22px 20px 22px 34px}
+  #atelier-modals-portal .book-spread-3d{height:auto;grid-template-columns:1fr}
+  #atelier-modals-portal .book-board-back{inset:-6px}
+  #atelier-modals-portal .af-stack-left,#atelier-modals-portal .af-stack-right{display:none}
+  #atelier-modals-portal .book-page-left{
+    padding:14px 16px 10px;border-radius:2px 2px 0 0;
+    border-bottom:var(--af-line);
+    background:var(--af-fibre),linear-gradient(180deg,#f3ead8,#faf4e8);
+  }
+  #atelier-modals-portal .book-plate-wrap{width:154px}
+  #atelier-modals-portal .book-plate-photo{width:150px;padding:7px 7px 22px}
+  #atelier-modals-portal .book-page-right{
+    padding:14px 16px 18px;border-radius:0 0 2px 2px;
+    background:var(--af-fibre),#faf4e8;
+  }
+  #atelier-modals-portal .book-title{font-size:19px}
+  #atelier-modals-portal .book-note{font-size:13.5px;line-height:1.7}
+  #atelier-modals-portal .book-quote{font-size:12.5px;margin-top:10px}
+  #atelier-modals-portal .book-shell .modal-foot{flex-wrap:wrap;justify-content:space-between;gap:6px;margin-top:12px;padding-top:10px}
+  #atelier-modals-portal .book-dots{order:3;width:100%;justify-content:space-between;gap:2px}
+  #atelier-modals-portal .book-dot{min-width:44px;min-height:44px;font-size:12px}
+
+  /* Vinyl mobile */
+  #atelier-modals-portal .vinyl-grid{grid-template-columns:1fr;gap:14px}
+  #atelier-modals-portal .turntable-plinth{height:244px;padding-left:14px}
+  #atelier-modals-portal .turntable-platter-well{width:196px;height:196px;border-width:5px}
+  #atelier-modals-portal .turntable-platter{width:176px;height:176px}
+  #atelier-modals-portal .vinyl-label{width:60px;height:60px}
+  #atelier-modals-portal .tonearm-pivot{right:22px;top:22px;width:42px;height:42px;transform-origin:21px 21px}
+  #atelier-modals-portal .tonearm-pivot.is-swinging{transform:rotate(26deg)}
+  #atelier-modals-portal .tonearm-pivot.is-engaged{transform:rotate(calc(38deg + var(--af-track,0deg)))}
+  #atelier-modals-portal .tonearm-base{width:42px;height:42px}
+  #atelier-modals-portal .tonearm-wand{left:18px;top:18px;height:142px}
+  #atelier-modals-portal .af-rest{right:18px;top:126px}
+  #atelier-modals-portal .af-switch{right:10px;bottom:10px;height:24px}
+  #atelier-modals-portal .af-drive{left:10px;bottom:8px;padding:3px 6px;font-size:7.5px}
+  #atelier-modals-portal .vinyl-crate-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-right:12px}
+  #atelier-modals-portal .vinyl-controls{display:grid;grid-template-columns:46px 1fr 1fr;gap:6px}
+  #atelier-modals-portal .vinyl-controls button{min-width:0;padding:6px 8px}
+  #atelier-modals-portal .vinyl-controls [data-vinyl-action="eject"]{grid-column:1 / span 2}
+  #atelier-modals-portal .vinyl-controls [data-vinyl-action="crackle"]{grid-column:3}
+  #atelier-modals-portal .vinyl-queue-list{max-height:168px}
+
+  /* Projector mobile */
+  #atelier-modals-portal .af-proj-shell .proj-theatre{grid-template-columns:1fr;gap:12px}
+  #atelier-modals-portal .af-proj-shell .proj-rig{padding:10px 12px}
+  #atelier-modals-portal .af-proj-svg{max-width:210px;margin:0 auto}
+  #atelier-modals-portal .af-proj-shell .proj-beam-cone{display:none}
+  #atelier-modals-portal .af-proj-shell .screen-film-title{font-size:17px}
+  #atelier-modals-portal .af-proj-shell .proj-film-note{font-size:13px;line-height:1.6;margin:8px 0 10px}
+  #atelier-modals-portal .af-proj-shell .proj-controls-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  #atelier-modals-portal .af-proj-shell .proj-controls-row [data-proj-action="prev"],
+  #atelier-modals-portal .af-proj-shell .proj-controls-row [data-proj-action="next"]{grid-column:span 1}
+  #atelier-modals-portal .af-proj-shell .proj-controls-row [data-proj-action="toggle-play"]{grid-column:span 2}
+  #atelier-modals-portal .af-proj-shell .proj-filmstrip{
+    display:flex;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;
+    gap:8px;padding:12px 6px;
+  }
+  #atelier-modals-portal .af-proj-shell .filmstrip-cell{flex:0 0 132px;scroll-snap-align:start}
+}
+
+@media(prefers-reduced-motion:reduce){
+  #atelier-modals-portal .af-proj-shell .proj-beam-cone.is-lit,
+  #atelier-modals-portal .linen-screen-frame.is-illuminated .screen-poster-art,
+  #atelier-modals-portal .af-proj-svg .af-reel-mounting,
+  #atelier-modals-portal .af-proj-svg.is-threading .af-film-base,
+  #atelier-modals-portal .af-proj-svg.is-threading .af-film-perfs{
+    animation:none!important;
+  }
+}

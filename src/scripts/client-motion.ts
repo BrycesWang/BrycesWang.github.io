@@ -1,6 +1,7 @@
-// Client-side 60fps Motion, Bilingual State, Matrix Telemetry & Native Dialogs
+// Client-side Motion, Bilingual State, Editorial Theme, Matrix Telemetry & Native Dialogs
 
 const SCRAMBLE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/_#';
+const THEME_STORAGE_KEY = 'folio.theme.v1';
 let scrambleTimer: number | undefined;
 
 export function scrambleTelemetry(targetText: string) {
@@ -46,6 +47,7 @@ export function setSiteLang(nextLang: 'zh' | 'en') {
   html.classList.add('is-switching-lang');
   window.setTimeout(() => {
     html.dataset.lang = nextLang;
+    html.lang = nextLang === 'en' ? 'en' : 'zh-CN';
     try {
       localStorage.setItem('site-lang', nextLang);
     } catch {}
@@ -60,6 +62,7 @@ export function setSiteLang(nextLang: 'zh' | 'en') {
 
     scrambleTelemetry(nextLang === 'zh' ? '/ LANG // ZH_CN' : '/ LANG // EN_US');
     window.dispatchEvent(new CustomEvent('site:langchange', { detail: { lang: nextLang } }));
+    window.dispatchEvent(new CustomEvent('fin:lang', { detail: { lang: nextLang } }));
 
     requestAnimationFrame(() => {
       html.classList.remove('is-switching-lang');
@@ -67,11 +70,39 @@ export function setSiteLang(nextLang: 'zh' | 'en') {
   }, 85);
 }
 
+export function getEditorialTheme(): 'paper' | 'night' {
+  return document.documentElement.dataset.theme === 'night' ? 'night' : 'paper';
+}
+
+export function setEditorialTheme(theme: 'paper' | 'night') {
+  const normalized = theme === 'night' ? 'night' : 'paper';
+  document.documentElement.dataset.theme = normalized;
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, normalized);
+  } catch {}
+  syncThemeButtons(normalized);
+}
+
+export function toggleEditorialTheme() {
+  setEditorialTheme(getEditorialTheme() === 'night' ? 'paper' : 'night');
+}
+
+function syncThemeButtons(theme: 'paper' | 'night') {
+  const isNight = theme === 'night';
+  document.querySelectorAll<HTMLElement>('[data-theme-toggle]').forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(isNight));
+    const zhLabel = btn.querySelector<HTMLElement>('[data-theme-label-zh]');
+    const enLabel = btn.querySelector<HTMLElement>('[data-theme-label-en]');
+    if (zhLabel) zhLabel.textContent = isNight ? '暖纸' : '夜间';
+    if (enLabel) enLabel.textContent = isNight ? 'Paper' : 'Night';
+  });
+}
+
 function initLanguageControls() {
   document.querySelectorAll<HTMLElement>('[data-lang-toggle]').forEach((btn) => {
     if (btn.dataset.boundLang) return;
     btn.dataset.boundLang = '1';
-    btn.addEventListener('click', (e) => {
+    const handleToggle = (e: Event) => {
       const current = getSiteLang();
       const targetAttr = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-set-lang]')?.dataset.setLang;
       if ((targetAttr === 'zh' || targetAttr === 'en') && targetAttr !== current) {
@@ -79,14 +110,30 @@ function initLanguageControls() {
       } else {
         setSiteLang(current === 'zh' ? 'en' : 'zh');
       }
+    };
+    btn.addEventListener('click', handleToggle);
+    btn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        handleToggle(e);
+      }
     });
+  });
+}
+
+function initThemeControls() {
+  syncThemeButtons(getEditorialTheme());
+  document.querySelectorAll<HTMLElement>('[data-theme-toggle]').forEach((btn) => {
+    if (btn.dataset.boundTheme) return;
+    btn.dataset.boundTheme = '1';
+    btn.addEventListener('click', () => toggleEditorialTheme());
   });
 }
 
 function initPointerEffects() {
   if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
 
-  // 1. Hero 3D Multi-Layer Perspective Card
+  // 1. Hero 3D Multi-Layer Perspective Card (legacy homepage compatibility)
   const heroCard = document.getElementById('hero-3d-card');
   if (heroCard && !heroCard.dataset.bound3d) {
     heroCard.dataset.bound3d = '1';
@@ -103,7 +150,7 @@ function initPointerEffects() {
     });
   }
 
-  // 2. Radial Spotlight Cards
+  // 2. Radial Spotlight Cards (legacy homepage compatibility)
   document.querySelectorAll<HTMLElement>('.spotlight-card').forEach((card) => {
     if (card.dataset.boundSpot) return;
     card.dataset.boundSpot = '1';
@@ -132,7 +179,6 @@ function initScrollRevealAndProgress() {
     observer.observe(el);
   });
 
-  // Live section telemetry observer on homepage
   const sectionObserver = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
@@ -155,7 +201,7 @@ function updateScrollBar() {
   if (!bar) return;
   const docEl = document.documentElement;
   const max = docEl.scrollHeight - docEl.clientHeight;
-  const ratio = max > 20 ? Math.min(1, Math.max(0.06, window.scrollY / max)) : 0.25;
+  const ratio = max > 20 ? Math.min(1, Math.max(0.04, window.scrollY / max)) : 0.25;
   bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
 
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -244,10 +290,9 @@ function initLightboxAndCodeCopy() {
     if (img.dataset.boundZoom) return;
     img.dataset.boundZoom = '1';
 
-    // Auto-inject clean caption below image if alt exists
     if (img.alt && !img.nextElementSibling?.classList.contains('img-auto-caption')) {
       const cap = document.createElement('span');
-      cap.className = 'img-auto-caption block text-center text-xs font-mono text-slate-400 mb-5';
+      cap.className = 'img-auto-caption block text-center text-xs folio-mono mb-5 opacity-70';
       cap.textContent = img.alt;
       img.insertAdjacentElement('afterend', cap);
     }
@@ -261,14 +306,13 @@ function initLightboxAndCodeCopy() {
     });
   });
 
-  // Add Copy Button to Markdown Code Blocks
   document.querySelectorAll<HTMLPreElement>('.prose-blog pre').forEach((pre) => {
     if (pre.dataset.boundCopy) return;
     pre.dataset.boundCopy = '1';
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className =
-      'absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-orange-500 text-slate-200 hover:text-white text-xs font-mono transition cursor-pointer';
+      'absolute top-2.5 right-2.5 px-2.5 py-1 rounded-[2px] border border-[#c9a165]/30 bg-[#2a241f]/90 hover:border-[#d4725c] text-[#ede6da] text-xs folio-mono transition cursor-pointer';
     btn.textContent = 'Copy';
     btn.addEventListener('click', async () => {
       const code = pre.querySelector('code')?.innerText ?? pre.innerText;
@@ -285,7 +329,7 @@ function initLightboxAndCodeCopy() {
 }
 
 function initHomepageInteractiveWidgets() {
-  // 1. Career Stage Map Interactive Switcher
+  // 1. Career Stage Map Interactive Switcher (legacy homepage compatibility)
   const stageButtons = document.querySelectorAll<HTMLButtonElement>('[data-stage-btn]');
   const stagePanels = document.querySelectorAll<HTMLElement>('[data-stage-panel]');
   const stageTrackFill = document.getElementById('stage-track-fill');
@@ -338,7 +382,7 @@ function initHomepageInteractiveWidgets() {
     });
   }
 
-  // 2. Project Workbench Console Switcher + Deep-Link Highlight (?project=id)
+  // 2. Project Workbench Console Switcher (legacy homepage compatibility)
   const projSlots = document.querySelectorAll<HTMLElement>('[data-project-slot]');
   const projTerminals = document.querySelectorAll<HTMLElement>('[data-project-terminal]');
   const slotCounter = document.getElementById('workbench-slot-counter');
@@ -395,7 +439,7 @@ function initHomepageInteractiveWidgets() {
     }
   }
 
-  // 3. Lanyard Badges Touch/Click Flip Support
+  // 3. Lanyard Badges Touch/Click Flip Support (legacy homepage compatibility)
   document.querySelectorAll<HTMLElement>('[data-lanyard-badge]').forEach((unit) => {
     if (unit.dataset.boundFlip) return;
     unit.dataset.boundFlip = '1';
@@ -404,30 +448,81 @@ function initHomepageInteractiveWidgets() {
     });
   });
 
-  // 4. Blog Filter Tabs (All / In Columns / Standalone)
+  // 4. Standalone Blog Filter Tabs & Search (Editorial /blog/ page)
   const filterBtns = document.querySelectorAll<HTMLButtonElement>('[data-blog-filter]');
   const postCards = document.querySelectorAll<HTMLElement>('[data-post-kind]');
-  if (filterBtns.length > 0) {
+  const searchInput = document.getElementById('editorial-blog-search') as HTMLInputElement | null;
+  const emptyBox = document.getElementById('editorial-blog-empty');
+  const leadBlock = document.getElementById('editorial-lead-wrap');
+  const featuredGridSlot = document.getElementById('editorial-featured-grid-item');
+
+  if (filterBtns.length > 0 && postCards.length > 0) {
+    let activeMode = 'all';
+
+    const applyFilter = () => {
+      const needle = (searchInput?.value ?? '').trim().toLowerCase();
+      const isFiltering = activeMode !== 'all' || Boolean(needle);
+      let visibleCount = 0;
+
+      if (leadBlock) {
+        leadBlock.style.display = isFiltering ? 'none' : '';
+      }
+      if (featuredGridSlot) {
+        featuredGridSlot.hidden = !isFiltering;
+      }
+
+      postCards.forEach((card) => {
+        const insideHiddenFeaturedSlot = Boolean(
+          featuredGridSlot && featuredGridSlot.hidden && featuredGridSlot.contains(card)
+        );
+        const kind = card.dataset.postKind ?? 'standalone';
+        const hay = (card.dataset.searchText ?? card.textContent ?? '').toLowerCase();
+        const matchKind = activeMode === 'all' || activeMode === kind;
+        const matchQuery = !needle || hay.includes(needle);
+        const show = matchKind && matchQuery;
+        card.style.setProperty('--delay', '0ms');
+        card.style.display = show ? '' : 'none';
+        if (show && !insideHiddenFeaturedSlot) visibleCount++;
+      });
+
+      if (emptyBox) {
+        emptyBox.hidden = !isFiltering || visibleCount > 0;
+      }
+    };
+
     filterBtns.forEach((btn) => {
       if (btn.dataset.boundFilter) return;
       btn.dataset.boundFilter = '1';
       btn.addEventListener('click', () => {
-        const mode = btn.dataset.blogFilter ?? 'all';
+        activeMode = btn.dataset.blogFilter ?? 'all';
         filterBtns.forEach((b) => {
           const active = b === btn;
-          b.className = active
-            ? 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white shadow transition cursor-pointer'
-            : 'px-3.5 py-1.5 rounded-full text-xs font-bold text-slate-600 hover:text-orange-500 transition cursor-pointer';
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-pressed', String(active));
         });
-        postCards.forEach((card) => {
-          const kind = card.dataset.postKind;
-          const show = mode === 'all' || mode === kind;
-          card.style.setProperty('--delay', '0ms');
-          card.style.animationDuration = '180ms';
-          card.style.display = show ? '' : 'none';
-        });
+        applyFilter();
       });
     });
+
+    if (searchInput && !searchInput.dataset.boundSearch) {
+      searchInput.dataset.boundSearch = '1';
+      searchInput.addEventListener('input', applyFilter);
+    }
+
+    const resetBtn = document.getElementById('editorial-blog-reset');
+    if (resetBtn && !resetBtn.dataset.boundReset) {
+      resetBtn.dataset.boundReset = '1';
+      resetBtn.addEventListener('click', () => {
+        if (searchInput) searchInput.value = '';
+        activeMode = 'all';
+        filterBtns.forEach((b) => {
+          const isAll = b.dataset.blogFilter === 'all';
+          b.classList.toggle('is-active', isAll);
+          b.setAttribute('aria-pressed', String(isAll));
+        });
+        applyFilter();
+      });
+    }
   }
 }
 
@@ -435,6 +530,7 @@ export function bootPage() {
   const pageCode = document.body.dataset.pageTelemetry || '/ 001 // BOOT_HOME';
   scrambleTelemetry(pageCode);
   initLanguageControls();
+  initThemeControls();
   initPointerEffects();
   initScrollRevealAndProgress();
   initTeleportDialog();
@@ -474,11 +570,14 @@ if (!(window as any).__kineticGlobalBound) {
     }
   });
 
-  // Preserve active data-lang across Astro View Transitions swaps
+  // Preserve active data-lang & data-theme across Astro View Transitions swaps
   document.addEventListener('astro:before-swap', (ev: any) => {
     const currentLang = document.documentElement.dataset.lang || 'zh';
+    const currentTheme = document.documentElement.dataset.theme || 'paper';
     if (ev.newDocument?.documentElement) {
       ev.newDocument.documentElement.dataset.lang = currentLang;
+      ev.newDocument.documentElement.lang = currentLang === 'en' ? 'en' : 'zh-CN';
+      ev.newDocument.documentElement.dataset.theme = currentTheme;
     }
   });
 }

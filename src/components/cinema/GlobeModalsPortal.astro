@@ -1,0 +1,25 @@
+---
+/**
+ * Root-mounted Portals for ACT 04 (3D Travel Atlas):
+ * - #life-detail-modal: inert compatibility shell (active drill-down lives in #fa-region)
+ * - #life-trip-modal: Trip Showcase, 60fps Anime Vlog Reel & Live Memory Editor (z: 168)
+ * - #life-lightbox: Full-Screen Vector & Photo Lightbox Viewer (z: 175)
+ * Mount directly at <body> root so ancestor transforms never clip position: fixed overlays.
+ */
+---
+
+<div id="life-detail-modal" aria-hidden="true" hidden></div>
+
+<div
+  id="life-trip-modal"
+  role="dialog"
+  aria-modal="true"
+  aria-hidden="true"
+></div>
+
+<div
+  id="life-lightbox"
+  role="dialog"
+  aria-modal="true"
+  aria-hidden="true"
+></div>

@@ -1,0 +1,138 @@
+---
+/**
+ * ACT 05: Mountain Cinema Long-Take Scroll (#sec-journey)
+ * - Lazy-loaded 4K mountain scroll panorama + optical rack-focus bokeh (always enabled)
+ * - Top 5-button toolbar removed; all 5 effects stay active via natural scroll/milestone/keyboard triggers:
+ *   1. Rack-Focus Bokeh: always on
+ *   2. Smooth Sprint / Bridge Vault: triggered naturally by scroll momentum & landmark jumps (no full-screen lightning/arc VFX)
+ *   3. Landmark Distance Sense: manual Space shortcut (quiet rack-focus widen, no full-screen shockwaves)
+ *   4. 2.35:1 Film Credits: auto-opens on scrolling past final BOSS (Esc / close / scroll-up exit)
+ *   5. Reset: scrolling back to origin or endcard restart cleanly resets the journey
+ */
+import '../../styles/cinema/journey.css';
+---
+
+<section
+  id="sec-journey"
+  class="story-section"
+  data-code="005"
+  data-name="JOURNEY"
+  data-surface="dark"
+  data-hash="journey"
+>
+  <div class="journey-3d-frame">
+    <div class="seam-glow" aria-hidden="true"></div>
+
+    <div id="app-root" class="app-root kimetsu-v2-scope">
+      <div id="stage-viewport" class="stage-viewport" aria-label="Taisho Cinema Mountain Long Take">
+        <div id="world-camera-rig" class="world-camera-rig">
+          <img
+            id="panorama-sharp-img"
+            class="panorama-layer panorama-sharp"
+            alt="Taisho miniature mountain scroll"
+            draggable="false"
+            decoding="async"
+          />
+          <div id="panorama-bokeh-wrap" class="panorama-layer panorama-bokeh-wrap" aria-hidden="true">
+            <canvas id="panorama-bokeh-canvas" class="panorama-bokeh-canvas"></canvas>
+            <img
+              id="panorama-bokeh-fallback"
+              class="panorama-bokeh-fallback"
+              alt=""
+              draggable="false"
+              decoding="async"
+            />
+          </div>
+          <div class="runner-layer">
+            <div id="runner-shadow" class="runner-shadow" aria-hidden="true"></div>
+            <button id="runner-actor" type="button" class="runner-actor" aria-label="Mountain traveler">
+              <img
+                id="runner-sprite"
+                class="runner-sprite is-active"
+                alt="Running mountain traveler"
+                draggable="false"
+                decoding="async"
+              />
+              <img
+                id="sense-sprite"
+                class="sense-sprite"
+                alt="Spatial awareness traveler stance"
+                draggable="false"
+                decoding="async"
+              />
+            </button>
+          </div>
+          <div id="flags-layer" class="flags-layer" aria-label="Landmarks"></div>
+        </div>
+        <canvas id="board-vfx-canvas" class="board-vfx-canvas" aria-hidden="true"></canvas>
+        <div id="sense-atmosphere-veil" class="sense-atmosphere-veil" aria-hidden="true"></div>
+        <div class="stage-vignette" aria-hidden="true"></div>
+      </div>
+
+      <div class="hud-layer">
+        <div class="top-bar">
+          <div class="brand-plaque">
+            <div id="brand-kamon" class="brand-kamon" aria-hidden="true">零伍</div>
+            <div class="brand-copy">
+              <div id="brand-eyebrow" class="brand-eyebrow">Chenyu Wang · 05 经历 · 山野长卷</div>
+              <div id="brand-subline" class="brand-subline">学习-工作 · 2016 — NOW</div>
+            </div>
+          </div>
+        </div>
+
+        <aside id="stage-card-shell" class="stage-card-shell" aria-live="polite">
+          <button id="card-peek-pill" type="button" class="card-peek-pill" aria-hidden="true">
+            <span id="card-peek-code" class="peek-code">W1-1</span>
+            <span id="card-peek-label">查看当前幕</span>
+          </button>
+          <div id="card-flip-stage" class="card-flip-stage">
+            <article id="card-face-front" class="card-face card-face-front"></article>
+            <article id="card-face-back" class="card-face card-face-back"></article>
+          </div>
+        </aside>
+
+        <div class="bottom-dock">
+          <div class="trail-console">
+            <div class="trail-axis-wrap">
+              <div
+                id="trail-track"
+                class="trail-track"
+                role="slider"
+                tabindex="0"
+                aria-label="Mountain trail progress"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="4"
+              >
+                <div id="trail-track-fill" class="trail-track-fill"></div>
+                <div id="trail-runner-bead" class="trail-runner-bead"></div>
+                <div id="trail-nodes-layer" class="trail-nodes-layer"></div>
+              </div>
+            </div>
+            <div class="trail-status-line">
+              <span id="trail-progress-badge" class="trail-progress-badge">山道进度 4%</span>
+            </div>
+          </div>
+
+          <button
+            id="stats-mobile-trigger"
+            type="button"
+            class="stats-mobile-trigger"
+            aria-expanded="false"
+            aria-controls="pillars-deck"
+          >
+            ◈ 能力面板
+          </button>
+
+          <div id="pillars-deck" class="pillars-deck" aria-label="Engineering skill pillars">
+            <div class="pillars-drawer-header">
+              <span id="pillars-drawer-title">能力面板</span>
+              <button id="pillars-close-btn" type="button" class="tool-btn is-compact">收起</button>
+            </div>
+            <div id="pillars-container" style="display:contents;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

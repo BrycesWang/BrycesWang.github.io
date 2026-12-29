@@ -1,0 +1,47 @@
+---
+/**
+ * Root-mounted 2.35:1 Film Credits Finale Portal (#kimetsu-v2-portal)
+ * Mount directly at <body> root so ancestor transforms never clip position: fixed overlays.
+ */
+---
+
+<div id="kimetsu-v2-portal" class="kimetsu-v2-scope">
+  <section
+    id="cinema-overlay"
+    class="cinema-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-label="Film Credits"
+  >
+    <div class="cinema-backdrop-veil" aria-hidden="true"></div>
+    <canvas id="cinema-vfx-canvas" class="cinema-vfx-canvas" aria-hidden="true"></canvas>
+
+    <div class="cinema-bar cinema-bar-top">
+      <div id="cinema-brand" class="cinema-bar-brand">CHENYU WANG · 05 经历</div>
+    </div>
+
+    <nav id="cinema-chapter-rail" class="cinema-chapter-rail" aria-label="Credits chapters"></nav>
+
+    <div id="cinema-scroll-frame" class="cinema-scroll-frame" tabindex="-1">
+      <div class="cinema-stream">
+        <header class="credits-opening">
+          <div id="credits-kicker" class="credits-kicker">FIN · 旅途终章</div>
+          <h1 id="credits-main-title" class="credits-main-title">大正山野长卷 · 全经历谢幕</h1>
+          <div id="credits-sub-meta" class="credits-sub-meta">CHENYU WANG · 2016 — NOW · 六幕工程纪行</div>
+          <div class="credits-gold-divider" aria-hidden="true"></div>
+        </header>
+
+        <div id="credits-chapters" class="credits-chapters"></div>
+      </div>
+    </div>
+
+    <div class="cinema-bar cinema-bar-bottom">
+      <div class="cinema-progress-track" aria-hidden="true">
+        <div id="cinema-progress-fill" class="cinema-progress-fill"></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast-pill" class="toast-pill" role="status" aria-live="polite"></div>
+</div>

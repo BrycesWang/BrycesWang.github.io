@@ -1,0 +1,109 @@
+/* ==========================================================================
+   CHAPTER CINEMA VIEW TRANSITIONS (Document View Transitions API)
+   Each cut keeps an opaque backing frame; the moving edge belongs to incoming.
+   ========================================================================== */
+
+@supports (view-transition-name: root) {
+  html[data-fin-cut] #floating-nav {
+    view-transition-name: fin-header;
+  }
+  html[data-fin-cut]::view-transition-group(fin-header) {
+    animation: none;
+    z-index: 200;
+  }
+  html[data-fin-cut]::view-transition-old(fin-header) {
+    display: none;
+  }
+  html[data-fin-cut]::view-transition-new(fin-header) {
+    animation: none;
+  }
+  html[data-fin-cut]::view-transition,
+  html[data-fin-cut]::view-transition * {
+    pointer-events: none !important;
+  }
+  html[data-fin-cut]::view-transition-group(root) {
+    animation-duration: 0.44s;
+  }
+  html[data-fin-cut]::view-transition-image-pair(root) {
+    isolation: isolate;
+  }
+  html[data-fin-cut]::view-transition-old(root),
+  html[data-fin-cut]::view-transition-new(root) {
+    mix-blend-mode: normal;
+    animation-duration: 0.44s;
+    animation-timing-function: cubic-bezier(0.26, 0.68, 0.25, 1);
+    animation-fill-mode: both;
+  }
+  html[data-fin-cut]::view-transition-old(root) {
+    animation-name: fin-archive;
+  }
+  html[data-fin-cut]::view-transition-new(root) {
+    animation-name: fin-settle;
+  }
+  html[data-fin-dir="prev"] {
+    --fin-axis: -1;
+  }
+  html[data-fin-cut="2"]::view-transition-new(root) {
+    animation-name: fin-leaf;
+  }
+  html[data-fin-cut="3"]::view-transition-new(root) {
+    animation-name: fin-plinth;
+  }
+  html[data-fin-cut="4"]::view-transition-new(root) {
+    animation-name: fin-orbit;
+  }
+  html[data-fin-cut="5"]::view-transition-new(root) {
+    animation-name: fin-slope;
+  }
+
+  @keyframes fin-archive {
+    to {
+      transform: scale(1.024);
+    }
+  }
+  @keyframes fin-settle {
+    from {
+      opacity: 0;
+      transform: scale(0.987);
+    }
+  }
+  @keyframes fin-leaf {
+    from {
+      clip-path: polygon(100% 0, 100% 0, 100% 100%, 117% 100%);
+      transform: translateX(2%);
+    }
+    to {
+      clip-path: polygon(-18% 0, 100% 0, 100% 100%, 0 100%);
+    }
+  }
+  @keyframes fin-plinth {
+    from {
+      opacity: 0.08;
+      transform: translateX(calc(var(--fin-axis, 1) * 3%)) scale(1.036);
+    }
+  }
+  @keyframes fin-orbit {
+    from {
+      clip-path: circle(2% at 59% 50%);
+      opacity: 0.4;
+    }
+    to {
+      clip-path: circle(82% at 59% 50%);
+      opacity: 1;
+    }
+  }
+  @keyframes fin-slope {
+    from {
+      transform: translateY(2.2%) scale(1.05);
+      opacity: 0.05;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-new(*),
+  ::view-transition-old(*) {
+    animation: none !important;
+  }
+}
