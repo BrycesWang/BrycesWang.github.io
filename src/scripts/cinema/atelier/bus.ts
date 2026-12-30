@@ -648,6 +648,17 @@ export class AtelierAudioEngine {
     }
   }
 
+  setVinylAmbientCrackle(active: boolean): void {
+    if (active) {
+      this.vinylCrackleEnabled = true;
+      this.vinylPlaying = true;
+      this._startCrackle();
+    } else {
+      this.vinylPlaying = false;
+      this._stopCrackle();
+    }
+  }
+
   private _playWarmNote(
     freq: number,
     startTime: number,

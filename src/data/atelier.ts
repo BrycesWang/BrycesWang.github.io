@@ -245,6 +245,34 @@ export interface AtelierVinylTrack {
   audioUrl?: string | null;
 }
 
+export interface AtelierNetEaseConfig {
+  /**
+   * 主人可直接替换下方的默认网易云音乐歌单 ID 与链接：
+   * 1. 在网易云音乐打开目标歌单 -> 分享 -> 复制链接（形如 https://music.163.com/#/playlist?id=2884035）
+   * 2. 将纯数字歌单 ID 填入 `neteasePlaylistId`，同步更新 `neteasePlaylistUrl` 即可生效
+   */
+  neteasePlaylistId: string;
+  neteasePlaylistUrl: string;
+  title: BilingualText;
+  subtitle: BilingualText;
+  labelColor: string;
+}
+
+export const ATELIER_NETEASE_PLAYLIST: AtelierNetEaseConfig = {
+  // 默认配置公开可用的网易云音乐官方歌单（网易云原创榜）；主人可随时替换为自己的歌单 ID
+  neteasePlaylistId: '2884035',
+  neteasePlaylistUrl: 'https://music.163.com/playlist?id=2884035',
+  title: {
+    zh: '书房黑胶精选 · 网易云歌单',
+    en: 'Atelier Listening Room · NetEase Playlist',
+  },
+  subtitle: {
+    zh: '支持粘贴任意公开网易云音乐歌单链接或歌单 ID 即时切换播放',
+    en: 'Paste any public NetEase Cloud Music playlist link or ID to switch instantly',
+  },
+  labelColor: '#B8523A',
+};
+
 export interface AtelierFilmItem {
   id: string;
   title: BilingualText;
@@ -279,7 +307,6 @@ export interface AtelierUiCopy {
   navPosters: string;
   navReset: string;
   close: string;
-  scrollTip: string;
   floorHint: string;
   mobilePanHint: string;
   copiedEmail: string;
@@ -296,35 +323,21 @@ export interface AtelierUiCopy {
   bookPrev: string;
   bookNext: string;
   bookPageLabel: string;
-  bookSoundTag: string;
   vinylHeading: string;
   vinylSub: string;
-  vinylDrop: string;
-  vinylPause: string;
-  vinylResume: string;
-  vinylEject: string;
-  vinylNext: string;
+  vinylSpinBtn: string;
+  vinylStopBtn: string;
   vinylCrackle: string;
-  vinylImportBtn: string;
-  vinylImportClose: string;
-  vinylImportHelp: string;
-  vinylImportPlaceholder: string;
-  vinylChooseFile: string;
-  vinylParseBtn: string;
-  vinylSampleApple: string;
-  vinylSampleNetease: string;
-  vinylSampleCsv: string;
-  vinylSampleM3u: string;
-  vinylImportedCount: string;
-  vinylImportError: string;
-  vinylCrateTitle: string;
-  vinylPlaylistTitle: string;
-  vinylLocalBadge: string;
-  vinylSynthBadge: string;
-  vinylStatusIdle: string;
-  vinylStatusDropping: string;
-  vinylStatusPlaying: string;
-  vinylStatusPaused: string;
+  vinylNeteaseTitle: string;
+  vinylNeteaseInputPlaceholder: string;
+  vinylNeteaseApply: string;
+  vinylNeteaseOpen: string;
+  vinylNeteaseReset: string;
+  vinylNeteaseInvalid: string;
+  vinylNeteaseSwitched: string;
+  vinylNeteaseHint: string;
+  vinylStatusReady: string;
+  vinylStatusSpinning: string;
   projHeading: string;
   projSub: string;
   projLoading: string;
@@ -694,7 +707,6 @@ export const ATELIER_I18N: {
       navPosters: '海报',
       navReset: '全景',
       close: '返回书房',
-      scrollTip: '滚轮、方向键或滑动翻页',
       floorHint: '点击地毯走动，点画框或物件探索',
       mobilePanHint: '左右滑动环顾书房，轻点地毯走动',
       copiedEmail: '邮箱已复制到剪贴板',
@@ -711,39 +723,23 @@ export const ATELIER_I18N: {
       bookPrev: '上一页',
       bookNext: '下一页',
       bookPageLabel: '第 {n} / {total} 册',
-      bookSoundTag: '拟真翻书声',
       vinylHeading: '胡桃木黑胶唱盘',
-      vinylSub: '33⅓ RPM 直驱唱盘 · 示范曲与本地音频',
-      vinylDrop: '放碟落针',
-      vinylPause: '暂停唱盘',
-      vinylResume: '继续播放',
-      vinylEject: '抬臂收碟',
-      vinylNext: '下一首',
-      vinylCrackle: '底噪',
-      vinylImportBtn: '导入歌单或音频',
-      vinylImportClose: '收起导入',
-      vinylImportHelp:
-        '导入 Apple Music、网易云、CSV 或 M3U 歌单。歌单仅保留曲目清单，播放请选取有权使用的本地音频。',
-      vinylImportPlaceholder:
-        '在此粘贴歌单文本（XML / JSON / CSV / M3U / TSV），或点击下方按钮载入文件与示例……',
-      vinylChooseFile: '选择歌单或音频文件',
-      vinylParseBtn: '解析并加入唱箱',
-      vinylSampleApple: '载入 Apple Music 示例',
-      vinylSampleNetease: '载入网易云 JSON 示例',
-      vinylSampleCsv: '载入 CSV 示例',
-      vinylSampleM3u: '载入 M3U8 示例',
-      vinylImportedCount: '已导入 {count} 首曲目（{format}）',
-      vinylImportError: '未能识别该歌单内容，请检查格式或尝试上方示例。',
-      vinylCrateTitle: '唱片封套架',
-      vinylPlaylistTitle: '当前播放列表',
-      vinylLocalBadge: '本地音频',
-      vinylSynthBadge: '合成示范',
-      vinylStatusIdle: '待机 · 选择唱片放碟落针',
-      vinylStatusDropping: '正在放碟并落下黄铜唱臂……',
-      vinylStatusPlaying: '33⅓ RPM 正在播放',
-      vinylStatusPaused: '唱臂已悬停暂停',
+      vinylSub: '网易云音乐歌单 · 书房专属聆听空间',
+      vinylSpinBtn: '落针转动',
+      vinylStopBtn: '抬臂待机',
+      vinylCrackle: '黑胶底噪',
+      vinylNeteaseTitle: '网易云音乐歌单',
+      vinylNeteaseInputPlaceholder: '粘贴网易云歌单链接或歌单 ID（如 playlist?id=2884035）',
+      vinylNeteaseApply: '切换歌单',
+      vinylNeteaseOpen: '在网易云音乐打开 ↗',
+      vinylNeteaseReset: '恢复默认',
+      vinylNeteaseInvalid: '未能识别有效的网易云歌单链接或数字 ID，请检查后重试。',
+      vinylNeteaseSwitched: '已切换至网易云歌单 #{id}',
+      vinylNeteaseHint: '网易云外链仅支持免费非 VIP 曲目，版权 / VIP 曲目请点右上角在网易云打开。',
+      vinylStatusReady: '待机 · 点击右侧歌单播放，或轻点唱盘落针转动',
+      vinylStatusSpinning: '33⅓ RPM · 胡桃木唱盘转动中',
       projHeading: '复古 16mm 机械放映机',
-      projSub: '16mm 光学传送 · 滚轮或滑动换片',
+      projSub: '16mm 光学传送 · 私人放映室',
       projLoading: '穿片装卷中…',
       projPlaying: '24 FPS · 放映中',
       projPaused: '片门已暂停',
@@ -785,7 +781,6 @@ export const ATELIER_I18N: {
       navPosters: 'Prints',
       navReset: 'Room',
       close: 'Back to Room',
-      scrollTip: 'Scroll, arrows or swipe to turn',
       floorHint: 'Click the rug to walk · Choose a print or an object',
       mobilePanHint: 'Swipe to look around · Tap the rug to walk',
       copiedEmail: 'Email copied to clipboard',
@@ -802,39 +797,23 @@ export const ATELIER_I18N: {
       bookPrev: 'Previous',
       bookNext: 'Next Page',
       bookPageLabel: 'Volume {n} of {total}',
-      bookSoundTag: 'Paper foley',
       vinylHeading: 'Walnut Vinyl Console',
-      vinylSub: '33⅓ RPM direct-drive · Studio demos & local audio',
-      vinylDrop: 'Drop needle',
-      vinylPause: 'Pause Platter',
-      vinylResume: 'Resume Spin',
-      vinylEject: 'Eject',
-      vinylNext: 'Next',
-      vinylCrackle: 'Crackle',
-      vinylImportBtn: 'Import playlist or audio',
-      vinylImportClose: 'Close import',
-      vinylImportHelp:
-        'Import Apple Music, NetEase, CSV or M3U track lists. Choose permitted local audio files for playback.',
-      vinylImportPlaceholder:
-        'Paste playlist text here (XML / JSON / CSV / M3U / TSV), or load a file or sample below...',
-      vinylChooseFile: 'Choose Playlist or Audio',
-      vinylParseBtn: 'Parse & Add to Crate',
-      vinylSampleApple: 'Load Apple Music Sample',
-      vinylSampleNetease: 'Load NetEase JSON Sample',
-      vinylSampleCsv: 'Load CSV Sample',
-      vinylSampleM3u: 'Load M3U8 Sample',
-      vinylImportedCount: 'Imported {count} tracks ({format})',
-      vinylImportError: 'Could not recognize playlist data. Check formatting or try a sample above.',
-      vinylCrateTitle: 'Record sleeves',
-      vinylPlaylistTitle: 'Active Queue',
-      vinylLocalBadge: 'Local File',
-      vinylSynthBadge: 'Synth demo',
-      vinylStatusIdle: 'Idle · Choose a sleeve to place on platter',
-      vinylStatusDropping: 'Sliding disc & lowering brass tonearm...',
-      vinylStatusPlaying: '33⅓ RPM Now Spinning',
-      vinylStatusPaused: 'Tonearm cued and paused',
+      vinylSub: 'NetEase Cloud Music · Study Listening Space',
+      vinylSpinBtn: 'Spin Platter',
+      vinylStopBtn: 'Park Tonearm',
+      vinylCrackle: 'Vinyl Crackle',
+      vinylNeteaseTitle: 'NetEase Cloud Playlist',
+      vinylNeteaseInputPlaceholder: 'Paste NetEase playlist link or ID (e.g. playlist?id=2884035)',
+      vinylNeteaseApply: 'Switch',
+      vinylNeteaseOpen: 'Open in NetEase Music ↗',
+      vinylNeteaseReset: 'Default',
+      vinylNeteaseInvalid: 'Unrecognized NetEase playlist URL or numeric ID. Please check and try again.',
+      vinylNeteaseSwitched: 'Switched to NetEase playlist #{id}',
+      vinylNeteaseHint: 'NetEase embeds only play free non-VIP tracks; open VIP or licensed tracks in NetEase Music above.',
+      vinylStatusReady: 'Ready · Play from NetEase on the right or spin the walnut platter',
+      vinylStatusSpinning: '33⅓ RPM · Walnut platter spinning',
       projHeading: 'Vintage 16mm Film Projector',
-      projSub: '16mm optical transport · Scroll or swipe to change film',
+      projSub: '16mm optical transport · Private screening',
       projLoading: 'Threading reel…',
       projPlaying: '24 FPS · Projecting',
       projPaused: 'Gate paused',
@@ -1233,6 +1212,16 @@ function resolveCuratedArtSlot(slot: string): string | null {
   if (slot === 'poster2') return assets.posters.poster2;
   if (slot === 'poster3') return assets.posters.poster3;
   return null;
+}
+
+export function getAtelierBookPlateUrls(): string[] {
+  const slots = ['poster2', 'cover3', 'poster1', 'cover1', 'cover4', 'poster3'];
+  const urls: string[] = [];
+  for (const slot of slots) {
+    const u = resolveCuratedArtSlot(slot);
+    if (u && !urls.includes(u)) urls.push(u);
+  }
+  return urls;
 }
 
 export const ATELIER_ART = {

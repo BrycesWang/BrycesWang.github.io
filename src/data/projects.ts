@@ -131,7 +131,7 @@ export const GALLERY_I18N: Record<SiteLang, GalleryI18nDict> = {
     videoKicker: '产品发布短片 · 全虚构演示数据',
     videoPlayCta: '播放宣传片',
     videoMeta: '01:12 · 16:9 HD · 点击按需加载',
-    videoWatchExternal: '前往原平台观看 ↗',
+    videoWatchExternal: '在抖音观看 ↗',
     videoPendingTitle: '宣传片待配置外链内嵌地址',
     videoPendingBody:
       '宣传片已制作完成，上传抖音等平台后在 src/data/projects.ts 填入 videoEmbedUrl 即可直接内嵌播放。',
@@ -155,7 +155,7 @@ export const GALLERY_I18N: Record<SiteLang, GalleryI18nDict> = {
     videoKicker: 'Product Launch Film · Simulated Demo Data',
     videoPlayCta: 'Play Launch Film',
     videoMeta: '01:12 · 16:9 HD · Click-to-Load Embed',
-    videoWatchExternal: 'Watch on Platform ↗',
+    videoWatchExternal: 'Watch on Douyin ↗',
     videoPendingTitle: 'External Video Embed Ready',
     videoPendingBody:
       'The launch film is produced. After uploading to Douyin, Bilibili, or YouTube, paste the iframe URL into videoEmbedUrl inside src/data/projects.ts to enable inline playback.',
@@ -273,17 +273,14 @@ export const PERSONAL_ASSET_MANAGER: GalleryProject = {
     'Feishu Bitable',
   ],
   videoDuration: '01:12',
-  // 上传抖音 / B站 / YouTube 后填入对应的 iframe 嵌入播放地址即可直接内嵌播放
-  // 例（抖音）: 'https://open.douyin.com/player/video?vid=7xxxxxxxxxxxxxxx&autoplay=1'
-  // 例（B站）: 'https://player.bilibili.com/player.html?bvid=BV1xxxxxxxxx&high_quality=1&danmaku=0'
-  videoEmbedUrl: '',
-  // 可选：填入视频原平台直达链接，供“前往原平台观看”按钮跳转
-  // 例（抖音）: 'https://www.douyin.com/video/7xxxxxxxxxxxxxxx'
-  videoPlatformUrl: '',
+  // 抖音开放平台官方 iframe 内嵌播放器地址（Click-to-Load 按需挂载）
+  videoEmbedUrl: 'https://open.douyin.com/player/video?vid=7724738889209990451&autoplay=0',
+  // 抖音公开访客直达观看页面链接（供「在抖音观看 ↗」按钮跳转）
+  videoPlatformUrl: 'https://www.douyin.com/video/7724738889209990451',
   videoPoster: 'assets/gallery/personal-asset-manager-poster.webp',
   videoPlatformLabel: {
-    zh: '抖音 / 视频平台内嵌',
-    en: 'Douyin / External Video Embed',
+    zh: '抖音视频',
+    en: 'Douyin Video',
   },
 };
 

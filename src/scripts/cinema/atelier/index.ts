@@ -167,6 +167,9 @@ export function initAtelierChapter(): void {
   let masterMuted = getMasterMuted();
   let warmupStarted = false;
   let nightLoadRequested = false;
+  let modalOpenedAt = 0;
+  let cachedNavH = 68;
+  let cachedRootOffsetTop = 0;
 
   // Downward-scroll poster showcase gesture state (smooth 01 -> Posters I/II/III -> 02 Blog)
   let skipAutoPosterUntilLeave = false;
@@ -260,6 +263,11 @@ export function initAtelierChapter(): void {
     audio,
     onClose: () => closeModal(),
     isReducedMotion: () => reducedMotion,
+    onTurnStateChange: (turning) => {
+      if (turning) {
+        stopLoop();
+      }
+    },
   });
 
   const vinylModal = new AtelierVinylModal(vinylHost, {
@@ -384,13 +392,10 @@ export function initAtelierChapter(): void {
     const isMob = camera.isMobileViewport();
 
     // QA-03: Clamp hotspot button rectangles strictly inside [0, vw] x [navH, vh]
-    // In mobile portrait, `#atelier-app` is seated below `#floating-nav` via `.story-shell` padding,
-    // so `localNavTop = max(0, navH - root.offsetTop)` preserves exact `[navH, vh]` viewport bounds.
-    const navEl = document.getElementById('floating-nav');
-    const navH = navEl ? Math.max(0, navEl.offsetHeight) : isMob ? 60 : 68;
+    // Use cached navH / rootOffsetTop (updated on resize) to avoid forced synchronous reflow in rAF.
     const minX = 0;
     const maxX = Math.max(44, Math.floor(vw));
-    const minY = Math.max(0, navH - root!.offsetTop);
+    const minY = Math.max(0, cachedNavH - cachedRootOffsetTop);
     const maxY = Math.max(minY + 44, Math.floor(vh));
 
     let bookOffLeft = false;
@@ -604,6 +609,7 @@ export function initAtelierChapter(): void {
 
     const openTargetModal = () => {
       if (activeHotspotId !== hotspotId) return;
+      modalOpenedAt = performance.now();
       if (hs.type === 'book') {
         activeModal = 'book';
         bookModal.show();
@@ -672,9 +678,10 @@ export function initAtelierChapter(): void {
       renderer.setProjectorBeamActive(false);
       propFx.setProjectorState('idle');
     }
-    if (vinylModal.state === 'playing') {
-      vinylModal.togglePlay();
+    if (vinylModal.open) {
+      vinylModal.pauseOnHidden();
     }
+    audio.setVinylAmbientCrackle(false);
     audio.atQuiet();
     if (audio.masterGain && audio.ctx) {
       audio.masterGain.gain.setTargetAtTime(0.0001, audio.ctx.currentTime, 0.08);
@@ -953,8 +960,11 @@ export function initAtelierChapter(): void {
 
   function handleResize(): void {
     const rect = root!.getBoundingClientRect();
-    const vw = Math.max(1, Math.round(rect.width || window.innerWidth));
-    const vh = Math.max(1, Math.round(rect.height || window.innerHeight));
+    const vw = Math.max(1, rect.width || window.innerWidth);
+    const vh = Math.max(1, rect.height || window.innerHeight);
+    const navEl = document.getElementById('floating-nav');
+    cachedNavH = navEl ? Math.max(0, navEl.offsetHeight) : vw <= 768 ? 60 : 68;
+    cachedRootOffsetTop = root!.offsetTop || 0;
     camera.resize(vw, vh);
     stage.resizeWall();
     renderer.resize(vw, vh);
@@ -986,10 +996,23 @@ export function initAtelierChapter(): void {
   });
 
   // ==================== STRICT CHAPTER-GATED ANIMATION LOOP ====================
-  function shouldRunLoop(): boolean {
+  function shouldPauseRoomForModal(now = performance.now()): boolean {
+    if (!activeModal) return false;
+    if (activeModal === 'book' && bookModal.isTurning) return true;
+    // Let the camera focus / DoF settle briefly (<= 380ms), then pause 3-pass WebGL room rendering
+    // so fullscreen modals (especially 3D book page turns and NetEase audio player) get 100% GPU/CPU headroom.
+    if (activeModal === 'book' || activeModal === 'vinyl' || activeModal === 'posters') {
+      const settled = camera.isSettled() && !character.walking;
+      const elapsed = now - modalOpenedAt;
+      if (settled || elapsed > 380) return true;
+    }
+    return false;
+  }
+
+  function shouldRunLoop(now = performance.now()): boolean {
     if (document.hidden) return false;
     if (isHostModalBlocking()) return false;
-    if (activeModal) return true;
+    if (activeModal) return !shouldPauseRoomForModal(now);
     if (bootProgressTarget > 0.01 && bootProgressTarget < 0.99) return true;
     return isChapterActive && isInViewport;
   }
@@ -1005,7 +1028,7 @@ export function initAtelierChapter(): void {
 
   function frame(now: number): void {
     rafId = null;
-    if (!shouldRunLoop()) return;
+    if (!shouldRunLoop(now)) return;
     if (!lastTs) lastTs = now;
     const dtMs = now - lastTs;
     lastTs = now;
@@ -1022,7 +1045,9 @@ export function initAtelierChapter(): void {
     character.update(dt, camera);
     layoutHotspots();
 
-    rafId = requestAnimationFrame(frame);
+    if (shouldRunLoop(now)) {
+      rafId = requestAnimationFrame(frame);
+    }
   }
 
   function ensureLoopRunning(): void {

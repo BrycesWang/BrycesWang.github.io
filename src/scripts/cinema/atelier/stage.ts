@@ -95,9 +95,19 @@ function applyDeterministicRagFibre(targets: Array<HTMLElement | null>): void {
   }
 }
 
+/**
+ * Pixel-calibrated inner opening bounds of the three baked wooden frames in
+ * `room-day.webp` & `room-night.webp` (1672×941), tucked ~1px inside the dark wood
+ * rabbet so zero cream mat or edge gap ever appears at any viewport or zoom.
+ */
+const WALL_FRAME_RECTS: ReadonlyArray<{ left: number; top: number; width: number; height: number }> = [
+  { left: 35.3469, top: 11.5834, width: 8.6124, height: 22.0 },
+  { left: 47.7273, top: 11.5834, width: 8.7321, height: 22.0 },
+  { left: 60.2273, top: 11.5834, width: 8.7321, height: 22.0 },
+];
+
 export function createAtelierStage(deps: AtelierStageDeps): AtelierStageController {
   const {
-    config,
     root,
     portal,
     spatialStage,
@@ -134,12 +144,10 @@ export function createAtelierStage(deps: AtelierStageDeps): AtelierStageControll
     if (dressedLang === lang) return;
     dressedLang = lang;
     wallEl.innerHTML =
-      [0, 1, 2]
-        .map(
-          (i) =>
-            `<div class="af-frame" style="left:${(config.hotspots[`poster${i + 1}`].pin.x - 0.0425) * 100}%">${renderWallPrint(i, lang, cachedIdleSrc)}</div>`
-        )
-        .join('') + `<div class="af-stamp"><b>EX LIBRIS</b><span>✦</span></div><div class="af-glass"></div>`;
+      WALL_FRAME_RECTS.map(
+        (rect, i) =>
+          `<div class="af-frame" style="left:${rect.left}%;top:${rect.top}%;width:${rect.width}%;height:${rect.height}%">${renderWallPrint(i, lang, cachedIdleSrc)}</div>`
+      ).join('') + `<div class="af-stamp"><b>EX LIBRIS</b><span>✦</span></div><div class="af-glass"></div>`;
   }
 
   function hydrateWallImages(alexIdleSrc: string): void {
@@ -156,7 +164,7 @@ export function createAtelierStage(deps: AtelierStageDeps): AtelierStageControll
     const o = camera.worldToScreen(0, 0);
     const w = camera.vw / camera.visSpanW;
     const h = camera.vh / camera.visSpanH;
-    wallEl.style.transform = `translate3d(${o.x.toFixed(2)}px,${o.y.toFixed(2)}px,0) scale(${w / 3000},${h / 1688})`;
+    wallEl.style.transform = `translate3d(${o.x.toFixed(3)}px,${o.y.toFixed(3)}px,0) scale(${(w / 3000).toFixed(6)},${(h / 1688).toFixed(6)})`;
   }
 
   function finishFlight(): void {
@@ -183,6 +191,8 @@ export function createAtelierStage(deps: AtelierStageDeps): AtelierStageControll
     const sheet = hosts.posters.querySelector<HTMLElement>('.af-sheet');
     if (!sheet || !frame) return;
 
+    const frameW = frame.offsetWidth || 260;
+    const frameH = frame.offsetHeight || 371;
     const prev = activeSheet === sheet && Boolean(flyEl);
     if (!prev) {
       finishFlight();
@@ -190,6 +200,8 @@ export function createAtelierStage(deps: AtelierStageDeps): AtelierStageControll
       flyPhase = inward ? 0 : 1;
       flyEl = frame.cloneNode(true) as HTMLElement;
       flyEl.className = 'af-flying';
+      flyEl.style.width = `${frameW}px`;
+      flyEl.style.height = `${frameH}px`;
       portal.append(flyEl);
       frame.classList.add('af-lifted');
     }
@@ -218,7 +230,7 @@ export function createAtelierStage(deps: AtelierStageDeps): AtelierStageControll
       const rot = `perspective(1450px) rotateY(${(idx - 1.35) * arc * 9}deg) rotateX(${-arc * 7}deg)`;
       sheet.style.transform = `translate(${left - end.x}px,${top - end.y}px) ${rot} scale(${width / w},${height / h})`;
       sheet.style.opacity = String(Math.min(1, f * 2.25));
-      flyEl.style.transform = `translate3d(${left}px,${top}px,0) ${rot} scale(${(r.width * (1 - f) + Math.min(w * 0.46, h * 0.69) * f) / 255},${height / 366})`;
+      flyEl.style.transform = `translate3d(${left}px,${top}px,0) ${rot} scale(${(r.width * (1 - f) + Math.min(w * 0.46, h * 0.69) * f) / frameW},${height / frameH})`;
       flyEl.style.opacity = String(Math.max(0, Math.min(1, (0.83 - f) * 2.65)));
 
       if ((flyDir > 0 && flyPhase >= 1) || (flyDir < 0 && flyPhase <= 0)) {
@@ -291,8 +303,7 @@ export function createAtelierStage(deps: AtelierStageDeps): AtelierStageControll
   function pauseOnHidden(): void {
     finishFlight();
     if (modals.vinyl.open) {
-      if (modals.vinyl.state === 'playing') modals.vinyl.togglePlay();
-      else if (modals.vinyl.state === 'dropping') modals.vinyl.eject();
+      modals.vinyl.pauseOnHidden();
     }
     if (modals.projector.open) {
       modals.projector.pauseForHidden();
@@ -304,8 +315,7 @@ export function createAtelierStage(deps: AtelierStageDeps): AtelierStageControll
     if (key === 'book') {
       modals.book.flip(delta);
     } else if (key === 'vinyl') {
-      const v = modals.vinyl;
-      v.selectAndDrop((v.queue.length + v.activeTrackIndex + delta) % v.queue.length);
+      return;
     } else if (key === 'posters') {
       if (fromGesture && onPosterScrollBeyond) {
         const idx = modals.posters.activeIndex;
@@ -367,14 +377,6 @@ export function createAtelierStage(deps: AtelierStageDeps): AtelierStageControll
       return true;
     }
     if (active === 'vinyl') {
-      if (/^Arrow/.test(e.key)) {
-        e.preventDefault();
-        stepModal('vinyl', e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1);
-      }
-      if (e.key === ' ') {
-        e.preventDefault();
-        modals.vinyl.togglePlay();
-      }
       return true;
     }
     return false;
@@ -399,17 +401,12 @@ export function createAtelierStage(deps: AtelierStageDeps): AtelierStageControll
         : '';
       const old = host.querySelector<HTMLElement>('.modal-shell');
       const scroll = old?.scrollTop || 0;
-      const queue = host.querySelector<HTMLElement>('.vinyl-queue-list')?.scrollTop || 0;
 
       origRender();
 
       const el = host.querySelector<HTMLElement>('.modal-shell');
       if (!el) return;
       if (key !== 'posters') el.scrollTop = scroll;
-      if (key === 'vinyl') {
-        const q = host.querySelector<HTMLElement>('.vinyl-queue-list');
-        if (q) q.scrollTop = queue;
-      }
       if (obj.open && keep) {
         const target = focusSel ? host.querySelector<HTMLButtonElement>(focusSel) : null;
         (target && !target.disabled
@@ -442,6 +439,7 @@ export function createAtelierStage(deps: AtelierStageDeps): AtelierStageControll
       (e) => {
         if (getActiveModal() !== key || e.ctrlKey) return;
         e.stopImmediatePropagation();
+        if (key === 'vinyl') return;
         const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
         const now = performance.now();
         const targetEl = e.target as HTMLElement | null;
@@ -457,10 +455,7 @@ export function createAtelierStage(deps: AtelierStageDeps): AtelierStageControll
           return;
         }
         e.preventDefault();
-        if (
-          targetEl?.closest('textarea,.vinyl-queue-list,.vinyl-importer-box') ||
-          now < blockUntil
-        ) {
+        if (targetEl?.closest('textarea,input,.vinyl-netease-panel') || now < blockUntil) {
           return;
         }
         if (now - lastWheel > 190 || acc * delta < 0) acc = 0;
@@ -468,7 +463,7 @@ export function createAtelierStage(deps: AtelierStageDeps): AtelierStageControll
         lastWheel = now;
         if (Math.abs(acc) >= 32) {
           stepModal(key, Math.sign(acc), true);
-          blockUntil = now + 380;
+          blockUntil = now + (key === 'book' ? 260 : 380);
           acc = 0;
         }
       },
@@ -482,10 +477,9 @@ export function createAtelierStage(deps: AtelierStageDeps): AtelierStageControll
         const targetEl = e.target as HTMLElement | null;
         if (
           getActiveModal() !== key ||
+          key === 'vinyl' ||
           e.touches.length !== 1 ||
-          targetEl?.closest(
-            'input,textarea,.vinyl-importer-box,.vinyl-queue-list,.proj-filmstrip'
-          )
+          targetEl?.closest('input,textarea,.vinyl-netease-panel,.proj-filmstrip')
         ) {
           return;
         }

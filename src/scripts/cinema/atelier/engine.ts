@@ -204,6 +204,27 @@ export class AtelierCameraSystem {
     this._recomputeProjection();
   }
 
+  isSettled(): boolean {
+    const bootEase = 1 - Math.pow(1 - this.bootProgress, 3);
+    const bootZoomBonus = (1 - bootEase) * 0.16;
+    const bootYShift = (1 - bootEase) * -0.035;
+    const goalX = this.isFocused
+      ? this.targetX
+      : this.isMobileViewport()
+        ? this.mobilePanX
+        : 0.5;
+    const goalY = this.isFocused ? this.targetY : 0.45 + bootYShift;
+    const goalZoom = (this.isFocused ? this.targetZoom : 1.0) + bootZoomBonus;
+    const goalDof = Math.max(this.dofTargetStrength, (1 - bootEase) * 0.72);
+    return (
+      Math.abs(this.bootProgress - this.bootTarget) < 0.001 &&
+      Math.abs(this.camX - goalX) < 0.0008 &&
+      Math.abs(this.camY - goalY) < 0.0008 &&
+      Math.abs(this.camZoom - goalZoom) < 0.0015 &&
+      Math.abs(this.dofStrength - goalDof) < 0.004
+    );
+  }
+
   private _recomputeProjection(): void {
     const baseScale = Math.max(this.vw / this.imgW, this.vh / this.imgH);
     const effZoom = this.camZoom * this.overscan;
@@ -553,7 +574,6 @@ const ROOM_FRAG = `
   uniform float uHasNight;
   uniform vec2 uCamCenter;
   uniform vec2 uVisSpan;
-  uniform vec2 uParallax;
   uniform float uTime;
   uniform float uNightMix;
   uniform float uDuskMix;
@@ -598,9 +618,9 @@ const ROOM_FRAG = `
   }
 
   void main() {
+    // Exact unified UV projection with DOM .af-wall and camera.worldToScreen() (zero differential drift)
     vec2 roomUv = uCamCenter + (vUv - 0.5) * uVisSpan;
-    float depthWeight = clamp((0.76 - roomUv.y) * 0.45, -0.15, 0.30);
-    vec2 sampleUv = clamp(roomUv + uParallax * depthWeight * 0.008 * (1.0 - uReducedMotion), vec2(0.001), vec2(0.999));
+    vec2 sampleUv = clamp(roomUv, vec2(0.001), vec2(0.999));
 
     vec3 dayCol = texture2D(uTexDay, sampleUv).rgb;
     vec3 nightCol = uHasNight > 0.5 ? texture2D(uTexNight, sampleUv).rgb : dayCol * vec3(0.32, 0.36, 0.52);
@@ -831,7 +851,6 @@ interface RoomUniforms {
   uHasNight: WebGLUniformLocation | null;
   uCamCenter: WebGLUniformLocation | null;
   uVisSpan: WebGLUniformLocation | null;
-  uParallax: WebGLUniformLocation | null;
   uTime: WebGLUniformLocation | null;
   uNightMix: WebGLUniformLocation | null;
   uDuskMix: WebGLUniformLocation | null;
@@ -1012,7 +1031,6 @@ export class AtelierWebGLRenderer {
       uHasNight: uRoom('uHasNight'),
       uCamCenter: uRoom('uCamCenter'),
       uVisSpan: uRoom('uVisSpan'),
-      uParallax: uRoom('uParallax'),
       uTime: uRoom('uTime'),
       uNightMix: uRoom('uNightMix'),
       uDuskMix: uRoom('uDuskMix'),
@@ -1223,7 +1241,6 @@ export class AtelierWebGLRenderer {
     gl.uniform1f(roomU.uHasNight, this.hasNight ? 1.0 : 0.0);
     gl.uniform2f(roomU.uCamCenter, camera.centerX, camera.centerY);
     gl.uniform2f(roomU.uVisSpan, camera.visSpanW, camera.visSpanH);
-    gl.uniform2f(roomU.uParallax, camera.ptrX, camera.ptrY);
     gl.uniform1f(roomU.uTime, this.time);
     gl.uniform1f(roomU.uNightMix, this.nightMix);
     gl.uniform1f(roomU.uDuskMix, this.duskMix);

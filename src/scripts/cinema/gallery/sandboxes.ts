@@ -30,6 +30,19 @@ export interface GalleryModalController {
   isModalOpen(): boolean;
 }
 
+function isDouyinPlayerUrl(raw: string): boolean {
+  try {
+    const parsed = new URL(raw, window.location.href);
+    return /(?:^|\.)open\.douyin\.com$/i.test(parsed.hostname) && parsed.pathname.includes('/player/');
+  } catch {
+    return false;
+  }
+}
+
+const DOUYIN_PC_MIN_WIDTH = 768;
+const DOUYIN_PC_CONTROL_BAR_PX = 36;
+const DOUYIN_PC_BASE_HEIGHT = Math.ceil((DOUYIN_PC_MIN_WIDTH * 9) / 16) + DOUYIN_PC_CONTROL_BAR_PX; // 468px
+
 function isSafeEmbedUrl(raw: string): boolean {
   const trimmed = raw.trim();
   if (!trimmed) return false;
@@ -93,7 +106,46 @@ export function createGalleryModalController(opts: ModalControllerOptions): Gall
   let modalOpen = false;
   let posterHydrated = false;
   let embedMounted = false;
+  let activeEmbedIsDouyin = false;
+  let stageResizeObserver: ResizeObserver | null = null;
   let lastFocusedBeforeModal: Element | null = null;
+
+  function syncDouyinStageLayout(): void {
+    if (!videoStage || !embedSlot) return;
+    const iframe = embedSlot.querySelector<HTMLIFrameElement>('.pam-embed-iframe');
+    if (!embedMounted || !activeEmbedIsDouyin || !iframe) {
+      videoStage.classList.remove('is-douyin-active', 'is-douyin-scaled');
+      videoStage.style.removeProperty('height');
+      iframe?.style.removeProperty('width');
+      iframe?.style.removeProperty('height');
+      iframe?.style.removeProperty('transform');
+      return;
+    }
+
+    const stageWidth = Math.floor(videoStage.clientWidth);
+    if (stageWidth <= 0) return;
+
+    videoStage.classList.add('is-douyin-active');
+    if (stageWidth >= DOUYIN_PC_MIN_WIDTH) {
+      // Desktop / wide viewport: Douyin PC player needs 16:9 video + 35px control bar (36px safe)
+      const exactHeight = Math.ceil((stageWidth * 9) / 16) + DOUYIN_PC_CONTROL_BAR_PX;
+      videoStage.classList.remove('is-douyin-scaled');
+      videoStage.style.height = `${exactHeight}px`;
+      iframe.style.width = `${stageWidth}px`;
+      iframe.style.height = `${exactHeight}px`;
+      iframe.style.transform = '';
+    } else {
+      // Narrow / mobile viewport (<768px): Douyin's mobile mode forces a 324x720 portrait box with scrollbars.
+      // Mount at Douyin's exact 768x468 PC viewport and scale proportionally to fit width cleanly with 0 scrollbars.
+      const scale = stageWidth / DOUYIN_PC_MIN_WIDTH;
+      const scaledHeight = Math.ceil(DOUYIN_PC_BASE_HEIGHT * scale);
+      videoStage.classList.add('is-douyin-scaled');
+      videoStage.style.height = `${scaledHeight}px`;
+      iframe.style.width = `${DOUYIN_PC_MIN_WIDTH}px`;
+      iframe.style.height = `${DOUYIN_PC_BASE_HEIGHT}px`;
+      iframe.style.transform = `scale(${scale.toFixed(6)})`;
+    }
+  }
 
   function getConfiguredEmbedUrl(): string {
     return (videoStage?.dataset.embedUrl ?? PERSONAL_ASSET_MANAGER.videoEmbedUrl ?? '').trim();
@@ -151,10 +203,18 @@ export function createGalleryModalController(opts: ModalControllerOptions): Gall
 
   function unmountVideoEmbed(): void {
     embedMounted = false;
+    activeEmbedIsDouyin = false;
+    if (stageResizeObserver) {
+      stageResizeObserver.disconnect();
+      stageResizeObserver = null;
+    }
     if (embedSlot) {
       embedSlot.replaceChildren();
     }
-    videoStage?.classList.remove('is-playing', 'is-pending');
+    if (videoStage) {
+      videoStage.classList.remove('is-playing', 'is-pending', 'is-douyin-active', 'is-douyin-scaled');
+      videoStage.style.removeProperty('height');
+    }
     if (pendingNotice) pendingNotice.hidden = true;
     if (videoPlayOverlay) videoPlayOverlay.hidden = false;
   }
@@ -182,6 +242,7 @@ export function createGalleryModalController(opts: ModalControllerOptions): Gall
     videoStage?.classList.remove('is-pending');
 
     const lang = opts.getLang();
+    const isDouyin = isDouyinPlayerUrl(embedUrl);
     const iframe = document.createElement('iframe');
     iframe.className = 'pam-embed-iframe';
     iframe.src = embedUrl;
@@ -194,11 +255,24 @@ export function createGalleryModalController(opts: ModalControllerOptions): Gall
       'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen'
     );
     iframe.setAttribute('frameborder', '0');
+    iframe.setAttribute('scrolling', 'no');
 
     embedSlot.appendChild(iframe);
     embedMounted = true;
+    activeEmbedIsDouyin = isDouyin;
     videoStage?.classList.add('is-playing');
     if (videoPlayOverlay) videoPlayOverlay.hidden = true;
+
+    if (isDouyin && videoStage) {
+      syncDouyinStageLayout();
+      if (typeof ResizeObserver !== 'undefined') {
+        stageResizeObserver?.disconnect();
+        stageResizeObserver = new ResizeObserver(() => {
+          syncDouyinStageLayout();
+        });
+        stageResizeObserver.observe(videoStage);
+      }
+    }
   }
 
   function renderModalContent(): void {

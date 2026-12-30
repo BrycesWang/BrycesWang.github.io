@@ -98,8 +98,6 @@ let currentTotalVerts = 0;
 let scrollWarpSmooth = 0;
 const activeShadowAlpha = 0.92;
 let textPaletteMode: PaletteKey = 'auto';
-let lastHudZoneLabel = 'CRYSTAL STAGE';
-let lastHudPal: PaletteSpec = PALETTES.darkBg;
 let fixedPhotoLoaded = false;
 
 let heroDirty = true;
@@ -120,15 +118,6 @@ const pointer = {
 const ripples = Array.from({ length: 6 }, () => ({ x: 0, y: 0, strength: 0, age: 1 }));
 let rippleHead = 0;
 
-function refreshHeroHudMode(): void {
-  const hudMode = document.getElementById('hud-mode');
-  if (!hudMode) return;
-  const isEn = window.siteLang === 'en';
-  const pTag = isEn ? lastHudPal.tagEn || 'PLATINUM GOLD' : lastHudPal.tag;
-  const zLbl = isEn ? String(lastHudZoneLabel).replace(/[\u4e00-\u9fff]+/g, 'CRYSTAL') : lastHudZoneLabel;
-  hudMode.textContent = `${zLbl} · ${pTag} · ${currentTotalVerts.toLocaleString()} PARTICLES`;
-}
-
 function pickAdaptiveTextPalette(r: number, _g: number, b: number, lum: number): PaletteSpec {
   if (textPaletteMode === 'vermilion') return PALETTES.vermilion;
   if (textPaletteMode === 'obsidian') return PALETTES.obsidian;
@@ -140,7 +129,7 @@ function pickAdaptiveTextPalette(r: number, _g: number, b: number, lum: number):
 }
 
 export function syncPaletteButtonLabel(): void {
-  refreshHeroHudMode();
+  // Bottom-left opening HUD status text intentionally removed for a pure particle canvas.
 }
 
 function buildDemoSceneCanvas(): HTMLCanvasElement {
@@ -884,9 +873,6 @@ function buildOpeningGeometry(): void {
 
   if (!glState) {
     renderCrystal2DFallback(glCanvas, src, anc, pal, W, H, dpr);
-    lastHudZoneLabel = anc.zoneLabel;
-    lastHudPal = pal;
-    refreshHeroHudMode();
     return;
   }
 
@@ -976,10 +962,6 @@ function buildOpeningGeometry(): void {
   glState.gl.viewport(0, 0, glCanvas.width, glCanvas.height);
   glState.gl.bindBuffer(glState.gl.ARRAY_BUFFER, glState.buf);
   glState.gl.bufferData(glState.gl.ARRAY_BUFFER, vbo, glState.gl.STATIC_DRAW);
-
-  lastHudZoneLabel = anc.zoneLabel;
-  lastHudPal = pal;
-  refreshHeroHudMode();
 }
 
 function heroFrame(now: number): void {

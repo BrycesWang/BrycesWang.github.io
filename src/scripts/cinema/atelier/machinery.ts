@@ -1,10 +1,9 @@
 /**
  * 01 Atelier — Three Tactile Mechanical Close-Up Studies:
- * 1. AtelierBookModal — Oxblood buckram hardcover, two-sided hinged unfold/close,
- *    14-strip tangent-integrated constrained curved 3D page bend with reversible mid-turn interrupt
- * 2. AtelierVinylModal — Oiled walnut direct-drive console, stroboscope platter, angular velocity
- *    inertia motor, 3D sleeve-to-platter disc flight, gimbaled tonearm, 4-format offline importer,
- *    strict distinction between studio demos, mounted local audio, and metadata-only playlist entries
+ * 1. AtelierBookModal — Oxblood buckram hardcover, pre-decoded artwork plates, and
+ *    60fps GPU-composited 3D hinged page turn with interruptible reversal & zero DOM teardown
+ * 2. AtelierVinylModal — Oiled walnut direct-drive turntable visual paired with the official
+ *    NetEase Cloud Music playlist embed (on-demand mount, clean unmount on close, link/ID parser)
  * 3. AtelierProjectorModal — Olive-enamel & brass 16mm SVG mechanical rig, dual 5-cutout dynamic reels,
  *    continuous 16mm celluloid transport with meshing gears motor, optical beam cone & linen screen
  */
@@ -12,21 +11,59 @@
 import {
   ATELIER_ART,
   ATELIER_I18N,
+  ATELIER_NETEASE_PLAYLIST,
+  getAtelierBookPlateUrls,
   type AtelierBookItem,
-  type AtelierVinylTrack,
 } from '../../../data/atelier';
 import type { SiteLang } from '../../../data/site';
-import {
-  AtelierPlaylistParser,
-  formatDuration,
-  type AtelierAudioEngine,
-  type ParsedPlaylistResult,
-} from './bus';
+import type { AtelierAudioEngine } from './bus';
 import { escHtml, pad2 } from './folio';
 import type { ProjectorPhase } from './propfx';
 
 function t(lang: SiteLang, zh: string, en: string): string {
   return lang === 'en' ? en : zh;
+}
+
+const decodedBookImages = new Map<string, HTMLImageElement>();
+
+function preloadAndDecodeBookPlates(): void {
+  if (typeof Image === 'undefined') return;
+  for (const url of getAtelierBookPlateUrls()) {
+    if (decodedBookImages.has(url)) continue;
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+    decodedBookImages.set(url, img);
+    if (typeof img.decode === 'function') {
+      img.decode().catch(() => {});
+    }
+  }
+}
+
+export function parseNetEasePlaylistId(raw: string): string | null {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+  if (/^\d{4,15}$/.test(s)) return s;
+
+  const queryMatch = s.match(/(?:playlist|outchain\/player)[^\s]*?[?&]id=(\d{4,15})/i);
+  if (queryMatch) return queryMatch[1];
+
+  const pathMatch = s.match(/music\.163\.com\/(?:#\/|m\/)?playlist\/(\d{4,15})/i);
+  if (pathMatch) return pathMatch[1];
+
+  const genericParam = s.match(/[?&]id=(\d{4,15})\b/i);
+  if (genericParam) return genericParam[1];
+
+  return null;
+}
+
+function buildNetEaseEmbedUrl(playlistId: string): string {
+  const h = typeof window !== 'undefined' && window.innerWidth <= 768 ? 340 : 430;
+  return `https://music.163.com/outchain/player?type=0&id=${encodeURIComponent(playlistId)}&auto=0&height=${h}`;
+}
+
+function buildNetEaseExternalUrl(playlistId: string): string {
+  return `https://music.163.com/playlist?id=${encodeURIComponent(playlistId)}`;
 }
 
 // ==================== 1. HARDCOVER READING LOG ====================
@@ -73,6 +110,7 @@ export interface BookModalDeps {
   audio: AtelierAudioEngine;
   onClose: () => void;
   isReducedMotion: () => boolean;
+  onTurnStateChange?: (turning: boolean) => void;
 }
 
 export interface BookStateSnapshot {
@@ -83,11 +121,14 @@ export interface BookStateSnapshot {
   turning: boolean;
 }
 
+const BOOK_TURN_DURATION_MS = 360;
+
 export class AtelierBookModal {
   host: HTMLElement;
   audio: AtelierAudioEngine;
   onClose: () => void;
   private isReducedMotion: () => boolean;
+  private onTurnStateChange?: (turning: boolean) => void;
 
   lang: SiteLang = 'zh';
   open = false;
@@ -99,18 +140,31 @@ export class AtelierBookModal {
   turnToIndex = 0;
 
   private _unfoldTimer: ReturnType<typeof setTimeout> | null = null;
-  private _atTurn = 0;
   private _atOpening = false;
   private _atNext: number | null = null;
   private _atReverse = false;
-  private _atBend: ((u: number) => void) | null = null;
+  private _leafAnim: Animation | null = null;
+  private _auxAnims: Animation[] = [];
 
   constructor(hostEl: HTMLElement, deps: BookModalDeps) {
     this.host = hostEl;
     this.audio = deps.audio;
     this.onClose = deps.onClose;
     this.isReducedMotion = deps.isReducedMotion;
+    this.onTurnStateChange = deps.onTurnStateChange;
     this._bindEvents();
+  }
+
+  private _cancelLeafAnims(): void {
+    if (this._leafAnim) {
+      this._leafAnim.onfinish = null;
+      this._leafAnim.cancel();
+      this._leafAnim = null;
+    }
+    for (const a of this._auxAnims) {
+      a.cancel();
+    }
+    this._auxAnims = [];
   }
 
   setLang(lang: SiteLang): void {
@@ -123,6 +177,7 @@ export class AtelierBookModal {
     this.open = true;
     this.isCoverClosed = true;
     this.isTurning = false;
+    preloadAndDecodeBookPlates();
     this.host.classList.add('is-open');
     this.host.setAttribute('aria-hidden', 'false');
     this.render();
@@ -133,7 +188,7 @@ export class AtelierBookModal {
           this.unfoldBook();
         }
       },
-      this.isReducedMotion() ? 1 : 720
+      this.isReducedMotion() ? 1 : 360
     );
   }
 
@@ -150,14 +205,16 @@ export class AtelierBookModal {
       clearTimeout(this._unfoldTimer);
       this._unfoldTimer = null;
     }
-    cancelAnimationFrame(this._atTurn);
+    this._cancelLeafAnims();
     this._atOpening = false;
     this._atNext = null;
     this._atReverse = false;
-    this._atBend = null;
     this.isCoverClosed = true;
     this.open = false;
-    this.isTurning = false;
+    if (this.isTurning) {
+      this.isTurning = false;
+      this.onTurnStateChange?.(false);
+    }
     this.turnDir = 0;
     this.host.classList.remove('is-open');
     this.host.setAttribute('aria-hidden', 'true');
@@ -170,16 +227,67 @@ export class AtelierBookModal {
     }
     if (this.isTurning) {
       if (dir !== this.turnDir) {
-        this._atReverse = true;
-        this._atNext = null;
-      } else if (this._atReverse) {
+        if (!this._atReverse && this._leafAnim) {
+          this._atReverse = true;
+          this._atNext = null;
+          this._leafAnim.reverse();
+          for (const a of this._auxAnims) a.reverse();
+        }
+      } else if (this._atReverse && this._leafAnim) {
         this._atReverse = false;
+        this._leafAnim.reverse();
+        for (const a of this._auxAnims) a.reverse();
       } else {
-        this._atNext = this.turnToIndex + dir;
+        const candidate = this.turnToIndex + dir;
+        if (candidate >= 0 && candidate < ATELIER_I18N.books.length) {
+          this._atNext = candidate;
+        }
       }
       return;
     }
     this.goTo(this.bookIndex + dir);
+  }
+
+  private _syncBookControls(targetIdx: number): void {
+    const total = ATELIER_I18N.books.length;
+    const prevBtn = this.host.querySelector<HTMLButtonElement>('[data-book-action="prev"].studio-nav-btn');
+    const nextBtn = this.host.querySelector<HTMLButtonElement>('[data-book-action="next"].studio-nav-btn');
+    if (prevBtn) prevBtn.disabled = !this.isCoverClosed && targetIdx === 0;
+    if (nextBtn) nextBtn.disabled = !this.isCoverClosed && targetIdx === total - 1;
+
+    this.host.querySelectorAll<HTMLButtonElement>('.book-dot').forEach((dot, idx) => {
+      const act = idx === targetIdx;
+      dot.classList.toggle('is-active', act);
+      dot.setAttribute('aria-current', String(act));
+    });
+
+    const spread = this.host.querySelector<HTMLElement>('.book-spread-3d');
+    if (spread) {
+      const ratio = targetIdx / Math.max(1, total - 1);
+      spread.style.setProperty('--af-lstack', `${Math.round(3 + ratio * 7)}px`);
+      spread.style.setProperty('--af-rstack', `${Math.round(10 - ratio * 7)}px`);
+    }
+  }
+
+  private _settleSpreadInPlace(idx: number): void {
+    const books = ATELIER_I18N.books;
+    const total = books.length;
+    const book = books[idx];
+    const stage = this.host.querySelector<HTMLElement>('.book-stage');
+    const leftBody = this.host.querySelector<HTMLElement>('.book-page-left-body');
+    const rightBody = this.host.querySelector<HTMLElement>('.book-page-right-body');
+    const leaf = this.host.querySelector<HTMLElement>('.book-turning-leaf');
+    const spreadShadow = this.host.querySelector<HTMLElement>('.book-spread-shadow');
+
+    if (leftBody) leftBody.innerHTML = this._renderLeftPageContent(book);
+    if (rightBody) rightBody.innerHTML = this._renderRightPageContent(book, idx, total);
+    if (leaf) {
+      leaf.hidden = true;
+      leaf.style.transform = '';
+    }
+    if (spreadShadow) spreadShadow.style.opacity = '0';
+    stage?.classList.remove('is-turning');
+    this._syncBookControls(idx);
   }
 
   goTo(i: number): void {
@@ -204,42 +312,133 @@ export class AtelierBookModal {
     const reduced = this.isReducedMotion();
     if (reduced || window.innerWidth <= 768) {
       this.bookIndex = i;
-      this.render();
+      this._settleSpreadInPlace(i);
       if (!reduced) {
         this.host
           .querySelector<HTMLElement>('.book-spread-3d')
           ?.animate(
-            [{ opacity: 0.55, transform: `translateX(${this.turnDir * 14}px)` }, { opacity: 1, transform: 'none' }],
-            { duration: 240, easing: 'cubic-bezier(0.23,1,0.32,1)' }
+            [
+              { opacity: 0.68, transform: `translate3d(${this.turnDir * 12}px, 0, 0)` },
+              { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+            ],
+            { duration: 220, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)' }
           );
       }
       return;
     }
 
+    const stage = this.host.querySelector<HTMLElement>('.book-stage');
+    const leftBody = this.host.querySelector<HTMLElement>('.book-page-left-body');
+    const rightBody = this.host.querySelector<HTMLElement>('.book-page-right-body');
+    const leaf = this.host.querySelector<HTMLElement>('.book-turning-leaf');
+    const frontBody = leaf?.querySelector<HTMLElement>('.leaf-front-body');
+    const backBody = leaf?.querySelector<HTMLElement>('.leaf-back-body');
+    const frontShade = leaf?.querySelector<HTMLElement>('.leaf-front-shade');
+    const backShade = leaf?.querySelector<HTMLElement>('.leaf-back-shade');
+    const spreadShadow = this.host.querySelector<HTMLElement>('.book-spread-shadow');
+
+    if (!stage || !leftBody || !rightBody || !leaf || !frontBody || !backBody) {
+      this.bookIndex = i;
+      this.render();
+      return;
+    }
+
+    const books = ATELIER_I18N.books;
+    const total = books.length;
+    const leftBook = this.turnDir > 0 ? books[this.turnFromIndex] : books[this.turnToIndex];
+    const rightIdx = this.turnDir > 0 ? this.turnToIndex : this.turnFromIndex;
+    const rightBook = books[rightIdx];
+
+    leftBody.innerHTML = this._renderLeftPageContent(leftBook);
+    rightBody.innerHTML = this._renderRightPageContent(rightBook, rightIdx, total);
+
+    if (this.turnDir > 0) {
+      frontBody.innerHTML = this._renderRightPageContent(
+        books[this.turnFromIndex],
+        this.turnFromIndex,
+        total
+      );
+      backBody.innerHTML = this._renderLeftPageContent(books[this.turnToIndex]);
+    } else {
+      frontBody.innerHTML = this._renderRightPageContent(
+        books[this.turnToIndex],
+        this.turnToIndex,
+        total
+      );
+      backBody.innerHTML = this._renderLeftPageContent(books[this.turnFromIndex]);
+    }
+
     this.isTurning = true;
-    this.render();
-    let last = performance.now();
-    let p = 0;
-    const go = (now: number) => {
-      if (!this.open) return;
-      p = Math.min(1, Math.max(0, p + ((now - last) * (this._atReverse ? -1 : 1)) / 590));
-      last = now;
-      const ease = p * p * (3 - 2 * p);
-      this._atBend?.(this.turnDir > 0 ? ease : 1 - ease);
-      if (p === 1 || (this._atReverse && p <= 0)) {
-        if (p === 1) this.bookIndex = i;
-        this.isTurning = false;
-        this.turnDir = 0;
-        this._atBend = null;
-        const next = this._atNext;
-        this._atNext = null;
-        this.render();
-        if (next != null) this.goTo(next);
-      } else {
-        this._atTurn = requestAnimationFrame(go);
+    this.onTurnStateChange?.(true);
+    this._cancelLeafAnims();
+    stage.classList.add('is-turning');
+    leaf.hidden = false;
+    this._syncBookControls(i);
+
+    // Pure compositor-thread GPU animations (transform + opacity only, zero per-frame JS work)
+    const forward = this.turnDir > 0;
+    const timing: KeyframeAnimationOptions = {
+      duration: BOOK_TURN_DURATION_MS,
+      easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)',
+      fill: 'forwards',
+    };
+
+    const leafFrames: Keyframe[] = forward
+      ? [
+          { transform: 'translate3d(0, 0, 0.5px) rotateY(0deg)' },
+          { transform: 'translate3d(0, 0, 2.5px) rotateY(-90deg)', offset: 0.5 },
+          { transform: 'translate3d(0, 0, 0.5px) rotateY(-180deg)' },
+        ]
+      : [
+          { transform: 'translate3d(0, 0, 0.5px) rotateY(-180deg)' },
+          { transform: 'translate3d(0, 0, 2.5px) rotateY(-90deg)', offset: 0.5 },
+          { transform: 'translate3d(0, 0, 0.5px) rotateY(0deg)' },
+        ];
+
+    const anim = leaf.animate(leafFrames, timing);
+    this._leafAnim = anim;
+
+    if (frontShade) {
+      this._auxAnims.push(
+        frontShade.animate(
+          forward
+            ? [{ opacity: 0 }, { opacity: 0.22, offset: 0.48 }, { opacity: 0 }]
+            : [{ opacity: 0 }, { opacity: 0.16, offset: 0.62 }, { opacity: 0 }],
+          timing
+        )
+      );
+    }
+    if (backShade) {
+      this._auxAnims.push(
+        backShade.animate(
+          forward
+            ? [{ opacity: 0 }, { opacity: 0.18, offset: 0.62 }, { opacity: 0 }]
+            : [{ opacity: 0 }, { opacity: 0.22, offset: 0.48 }, { opacity: 0 }],
+          timing
+        )
+      );
+    }
+    if (spreadShadow) {
+      this._auxAnims.push(
+        spreadShadow.animate([{ opacity: 0 }, { opacity: 0.16, offset: 0.5 }, { opacity: 0 }], timing)
+      );
+    }
+
+    anim.onfinish = () => {
+      if (!this.open || this._leafAnim !== anim) return;
+      const completedForward = !this._atReverse;
+      this._cancelLeafAnims();
+      if (completedForward) this.bookIndex = i;
+      this.isTurning = false;
+      this.turnDir = 0;
+      const next = this._atNext;
+      this._atNext = null;
+      this._settleSpreadInPlace(this.bookIndex);
+      this.onTurnStateChange?.(false);
+      if (next != null && next !== this.bookIndex) {
+        this.goTo(next);
       }
     };
-    this._atTurn = requestAnimationFrame(go);
   }
 
   private _bindEvents(): void {
@@ -282,7 +481,6 @@ export class AtelierBookModal {
     return `
       <div class="book-meta-row">
         <span>${escHtml(pageLabel)}</span>
-        <span class="book-foley-badge">${escHtml(ui.bookSoundTag)}</span>
       </div>
       <h3 class="book-title">${escHtml(book.title[lang])}</h3>
       <div class="book-author">${escHtml(book.author[lang])}</div>
@@ -297,35 +495,7 @@ export class AtelierBookModal {
     const ui = ATELIER_I18N.ui[lang];
     const books = ATELIER_I18N.books;
     const total = books.length;
-
-    const leftBook = this.isTurning
-      ? this.turnDir > 0
-        ? books[this.turnFromIndex]
-        : books[this.turnToIndex]
-      : books[this.bookIndex];
-    const rightIdx = this.isTurning
-      ? this.turnDir > 0
-        ? this.turnToIndex
-        : this.turnFromIndex
-      : this.bookIndex;
-    const rightBook = books[rightIdx];
-
-    let leafHtml = '';
-    if (this.isTurning) {
-      if (this.turnDir > 0) {
-        leafHtml = `
-          <div class="book-turning-leaf dir-next">
-            <div class="leaf-face leaf-front">${this._renderRightPageContent(books[this.turnFromIndex], this.turnFromIndex, total)}</div>
-            <div class="leaf-face leaf-back">${this._renderLeftPageContent(books[this.turnToIndex])}</div>
-          </div>`;
-      } else {
-        leafHtml = `
-          <div class="book-turning-leaf dir-prev">
-            <div class="leaf-face leaf-front">${this._renderRightPageContent(books[this.turnToIndex], this.turnToIndex, total)}</div>
-            <div class="leaf-face leaf-back">${this._renderLeftPageContent(books[this.turnFromIndex])}</div>
-          </div>`;
-      }
-    }
+    const currentBook = books[this.bookIndex];
 
     const ratio = this.bookIndex / Math.max(1, books.length - 1);
     const lStack = Math.round(3 + ratio * 7);
@@ -336,7 +506,6 @@ export class AtelierBookModal {
         <div class="modal-head">
           <div>
             <div class="modal-eyebrow">${escHtml(ui.navBook)} · EX LIBRIS</div>
-            <div class="modal-subnote">${escHtml(ui.scrollTip)}</div>
           </div>
           <button type="button" class="studio-close-btn" data-book-action="close">${escHtml(ui.close)}</button>
         </div>
@@ -360,15 +529,25 @@ export class AtelierBookModal {
             <span class="af-stack-right" aria-hidden="true"></span>
             <div class="book-board-back"></div>
             <div class="book-page book-page-left" data-book-action="prev" title="${escHtml(ui.bookPrev)}">
-              ${this._renderLeftPageContent(leftBook)}
+              <div class="book-page-left-body">${this._renderLeftPageContent(currentBook)}</div>
               <div class="page-gutter-shadow left"></div>
             </div>
             <div class="book-page book-page-right" data-book-action="next" title="${escHtml(ui.bookNext)}">
-              ${this._renderRightPageContent(rightBook, rightIdx, total)}
+              <div class="book-page-right-body">${this._renderRightPageContent(currentBook, this.bookIndex, total)}</div>
               <div class="page-gutter-shadow right"></div>
             </div>
+            <div class="book-spread-shadow" aria-hidden="true"></div>
             <div class="book-spine-crease"></div>
-            ${leafHtml}
+            <div class="book-turning-leaf" hidden aria-hidden="true">
+              <div class="leaf-face leaf-front">
+                <div class="leaf-front-body"></div>
+                <div class="leaf-shade leaf-front-shade"></div>
+              </div>
+              <div class="leaf-face leaf-back">
+                <div class="leaf-back-body"></div>
+                <div class="leaf-shade leaf-back-shade"></div>
+              </div>
+            </div>
             <div class="book-ribbon-marker"></div>
           </div>
         </div>
@@ -398,73 +577,16 @@ export class AtelierBookModal {
       const openHinge = createHingeCover(face);
       spread.append(openHinge);
       openHinge.animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-179deg)' }], {
-        duration: 640,
-        easing: 'cubic-bezier(0.23,1,0.32,1)',
+        duration: 380,
+        easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)',
       }).onfinish = () => openHinge.remove();
       spread.animate(
-        [{ transform: 'translateX(-14%) rotateX(3.5deg)' }, { transform: 'none' }],
-        { duration: 620, easing: 'cubic-bezier(0.23,1,0.32,1)' }
+        [{ transform: 'translate3d(-8%, 0, 0) rotateX(2.5deg)' }, { transform: 'translate3d(0, 0, 0)' }],
+        { duration: 360, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)' }
       );
     } else {
       this._atOpening = false;
     }
-
-    if (!this.isTurning) return;
-    const leaf = this.host.querySelector<HTMLElement>('.book-turning-leaf');
-    if (!leaf) return;
-    const faces = Array.from(leaf.children) as HTMLElement[];
-    const w = leaf.offsetWidth;
-    if (w < 40 || window.innerWidth <= 768) {
-      leaf.style.display = 'none';
-      this.host
-        .querySelector<HTMLElement>('.book-page-right')
-        ?.animate(
-          [{ opacity: 0.45, transform: `translateX(${this.turnDir * 16}px)` }, { opacity: 1, transform: 'none' }],
-          { duration: 260, easing: 'cubic-bezier(0.23,1,0.32,1)' }
-        );
-      return;
-    }
-
-    // 14-strip tangent-integrated constrained curved 3D page bend
-    const count = 14;
-    const stripW = w / count;
-    leaf.replaceChildren();
-    leaf.style.transform = 'none';
-    leaf.style.transition = 'none';
-    const strips = Array.from({ length: count }, (_, j) => {
-      const s = document.createElement('div');
-      s.className = 'af-segment';
-      s.style.width = `${stripW + 0.8}px`;
-      for (let k = 0; k < 2; k++) {
-        const side = document.createElement('div');
-        side.className = 'af-plane' + (k ? ' af-verso' : '');
-        const body = faces[k].cloneNode(true) as HTMLElement;
-        body.style.width = `${w}px`;
-        body.style.left = `${-(k ? count - 1 - j : j) * stripW}px`;
-        body.style.transform = 'none';
-        side.append(body);
-        s.append(side);
-      }
-      leaf.append(s);
-      return s;
-    });
-
-    this._atBend = (u: number) => {
-      let x = 0;
-      let z = 0;
-      const arc = Math.sin(Math.PI * u);
-      const dir = this.turnDir;
-      for (let j = 0; j < count; j++) {
-        const a = Math.PI * (u + arc * (0.5 - (j + 0.5) / count) * 0.34 * dir);
-        const s = strips[j];
-        s.style.transform = `translate3d(${x.toFixed(2)}px,0,${(z + 0.5).toFixed(2)}px) rotateY(${-a}rad)`;
-        s.style.setProperty('--shade', String(((0.14 + 0.22 * (1 - j / count)) * Math.abs(Math.sin(a))).toFixed(3)));
-        x += stripW * Math.cos(a);
-        z += stripW * Math.sin(a);
-      }
-      leaf.parentElement?.style.setProperty('--af-backshade', String((0.34 * arc).toFixed(3)));
-    };
-    this._atBend(this.turnDir > 0 ? 0 : 1);
   }
 
   getState(): BookStateSnapshot {
@@ -478,7 +600,7 @@ export class AtelierBookModal {
   }
 }
 
-// ==================== 2. WALNUT DIRECT-DRIVE VINYL CONSOLE ====================
+// ==================== 2. WALNUT DIRECT-DRIVE VINYL CONSOLE (NETEASE PLAYLIST) ====================
 
 export function returnTonearmAnimation(host: HTMLElement, reducedMotion: boolean): void {
   if (reducedMotion) return;
@@ -494,8 +616,6 @@ export function returnTonearmAnimation(host: HTMLElement, reducedMotion: boolean
   );
 }
 
-export type VinylPlayState = 'idle' | 'dropping' | 'playing' | 'paused';
-
 export interface VinylModalDeps {
   audio: AtelierAudioEngine;
   portal: HTMLElement;
@@ -508,17 +628,10 @@ export interface VinylModalDeps {
 
 export interface VinylStateSnapshot {
   open: boolean;
-  state: VinylPlayState;
-  activeTrackIndex: number;
-  queueLength: number;
+  spinning: boolean;
+  playlistId: string;
+  playlistUrl: string;
   crackleOn: boolean;
-}
-
-interface ImportFeedbackState {
-  ok: boolean;
-  count?: number;
-  format?: string | null;
-  isLocal?: boolean;
 }
 
 export class AtelierVinylModal {
@@ -533,22 +646,15 @@ export class AtelierVinylModal {
 
   lang: SiteLang = 'zh';
   open = false;
-  queue: AtelierVinylTrack[];
-  activeTrackIndex = 0;
-  state: VinylPlayState = 'idle';
-  crackleOn = true;
-  importerOpen = false;
-  importFeedback: ImportFeedbackState | null = null;
-  importText = '';
-  elapsedSec = 0;
+  spinning = true;
+  crackleOn = false;
+  playlistId = ATELIER_NETEASE_PLAYLIST.neteasePlaylistId;
+  inputDraft = '';
+  inputError = false;
 
-  private _dropTimer: ReturnType<typeof setTimeout> | null = null;
-  private _progTimer: ReturnType<typeof setInterval> | null = null;
   private _atRotor = 0;
   private _atSpeed = 0;
   private _atAngle = 0;
-  private _atDropped = 0;
-  private _atHandle: HTMLElement | null = null;
 
   constructor(hostEl: HTMLElement, deps: VinylModalDeps) {
     this.host = hostEl;
@@ -559,7 +665,6 @@ export class AtelierVinylModal {
     this.onPlayStateChange = deps.onPlayStateChange;
     this.onLabelColorChange = deps.onLabelColorChange;
     this.isReducedMotion = deps.isReducedMotion;
-    this.queue = ATELIER_I18N.vinyls.map((v) => ({ ...v }));
     this._bindEvents();
   }
 
@@ -571,37 +676,45 @@ export class AtelierVinylModal {
 
   show(): void {
     this.open = true;
+    this.spinning = true;
+    this.inputError = false;
+    this.onLabelColorChange(ATELIER_NETEASE_PLAYLIST.labelColor);
+    this.onPlayStateChange(this.spinning);
     this.host.classList.add('is-open');
     this.host.setAttribute('aria-hidden', 'false');
     this.render();
   }
 
-  private _stopInternal(): void {
-    if (this._dropTimer) {
-      clearTimeout(this._dropTimer);
-      this._dropTimer = null;
-    }
-    if (this._progTimer) {
-      clearInterval(this._progTimer);
-      this._progTimer = null;
-    }
+  pauseOnHidden(): void {
     cancelAnimationFrame(this._atRotor);
-    this._atHandle?.remove();
-    this._atHandle = null;
-    this.audio.stopVinylPlayback();
-    this.audio.atQuiet();
-    this.onPlayStateChange(false);
+    if (this.crackleOn) {
+      this.audio.setVinylAmbientCrackle(false);
+    }
+  }
+
+  private _unmountNetEaseIframe(): void {
+    const iframe = this.host.querySelector<HTMLIFrameElement>('.vinyl-netease-iframe');
+    if (iframe) {
+      iframe.src = 'about:blank';
+      iframe.remove();
+    }
   }
 
   hide(): void {
-    if (this.open) this._stopInternal();
-    this.state = 'idle';
-    this.elapsedSec = 0;
+    cancelAnimationFrame(this._atRotor);
     this._atSpeed = 0;
-    this.importerOpen = false;
+    this._unmountNetEaseIframe();
+    this.audio.setVinylAmbientCrackle(false);
+    this.audio.stopVinylPlayback();
+    this.audio.atQuiet();
+    this.onPlayStateChange(false);
+    this.spinning = false;
+    this.crackleOn = false;
     this.open = false;
     this.host.classList.remove('is-open');
     this.host.setAttribute('aria-hidden', 'true');
+    // Unmount modal body cleanly so the NetEase outchain player stops immediately
+    this.host.innerHTML = '';
   }
 
   private _startPlatterMotor(): void {
@@ -614,267 +727,118 @@ export class AtelierVinylModal {
     const tick = (now: number) => {
       const dt = Math.min(0.1, (now - prev) / 1000);
       prev = now;
-      const drive =
-        this.state === 'playing' || (this.state === 'dropping' && now - this._atDropped > 480);
-      this._atSpeed += ((drive ? 200 : 0) - this._atSpeed) * (1 - Math.exp(-dt * (drive ? 5.6 : 3.8)));
+      const drive = this.spinning;
+      this._atSpeed +=
+        ((drive ? 200 : 0) - this._atSpeed) * (1 - Math.exp(-dt * (drive ? 5.2 : 3.6)));
       this._atAngle = (this._atAngle + dt * this._atSpeed) % 360;
       face.style.rotate = `${this._atAngle.toFixed(2)}deg`;
       grooves.style.rotate = `${this._atAngle.toFixed(2)}deg`;
-      if (
-        this.open &&
-        (drive || this.state === 'dropping' || this._atSpeed > 0.35) &&
-        !document.hidden
-      ) {
+      if (this.open && (drive || this._atSpeed > 0.35) && !document.hidden) {
         this._atRotor = requestAnimationFrame(tick);
       }
     };
     tick(prev);
   }
 
-  private _animateRecordFlight(eject = false): void {
-    if (this.isReducedMotion()) return;
-    const disc = this.host.querySelector<HTMLElement>('.vinyl-disc');
-    const dst = this.host.querySelector<HTMLElement>('.turntable-platter');
-    const sleeve =
-      this.host.querySelector<HTMLElement>('.is-selected .sleeve-art') ||
-      this.host.querySelector<HTMLElement>('.vinyl-section-head');
-    const shell = this.host.querySelector<HTMLElement>('.modal-shell');
-    if (!disc || !dst || !sleeve || !shell) return;
-
-    const a = sleeve.getBoundingClientRect();
-    const b = dst.getBoundingClientRect();
-    const m = shell.getBoundingClientRect();
-    if (a.y > m.bottom || a.bottom < m.top || b.width < 40) return;
-
-    const dx = a.x + a.width / 2 - b.x - b.width / 2;
-    const dy = a.y + a.height / 2 - b.y - b.height / 2;
-    const r = (Math.min(a.width, a.height) * 0.92) / b.width;
-    const fly = disc.cloneNode(true) as HTMLElement;
-    fly.className = 'vinyl-disc af-in-hand';
-    fly.setAttribute('aria-hidden', 'true');
-    fly.style.cssText = `position:fixed;left:${b.x}px;top:${b.y}px;width:${b.width}px;height:${b.height}px;z-index:45;pointer-events:none;opacity:1`;
-    this.portal.append(fly);
-    this._atHandle = fly;
-
-    const pose = (x: number, y: number, s: number, tilt: number) =>
-      `translate(${x}px,${y}px) scale(${s}) perspective(740px) rotateX(${tilt}deg)`;
-    const motion = fly.animate(
-      [
-        { transform: pose(dx, dy, r, 0), clipPath: 'inset(0 0 85% 0)', offset: 0 },
-        { transform: pose(dx, dy - a.height * 0.46, r, 10), clipPath: 'inset(0 0 35% 0)', offset: 0.24 },
-        { transform: pose(dx * 0.58, dy * 0.62 - 38, Math.max(0.56, r), 24), clipPath: 'inset(0)', offset: 0.52 },
-        { transform: pose(0, -9, 1.03, 10), clipPath: 'inset(0)', offset: 0.88 },
-        { transform: pose(0, 0, 1, 0), clipPath: 'inset(0)', offset: 1 },
-      ],
-      {
-        duration: eject ? 500 : 660,
-        easing: 'cubic-bezier(0.23,1,0.32,1)',
-        direction: eject ? 'reverse' : 'normal',
-        fill: 'both',
-        delay: eject ? 180 : 0,
-      }
-    );
-    motion.onfinish = () => {
-      fly.remove();
-      disc.style.visibility = '';
-      this._atHandle = null;
-    };
-    disc.style.visibility = 'hidden';
-  }
-
-  private _startPlayback(): void {
-    if (!this.open || document.hidden) return;
-    this.state = 'playing';
-    const cur = this.queue[this.activeTrackIndex];
-    this.onLabelColorChange(cur?.labelColor || '#C98A4B');
-    this.audio.atMediaError = () => {
-      this._stopInternal();
-      this.state = 'idle';
-      this.render();
-      this.onToast(
-        t(this.lang, '音频无法播放，请检查本地文件格式', 'Audio unavailable. Check the local file.')
-      );
-    };
-    this.audio.playStylusDrop();
-    this.audio.setVinylCrackle(this.crackleOn);
-    this.audio.startVinylPlayback(cur, this.elapsedSec);
-    this.onPlayStateChange(true);
-    this.render();
-
-    const startTime = performance.now();
-    const offset = this.elapsedSec;
-    if (this._progTimer) clearInterval(this._progTimer);
-    this._progTimer = setInterval(() => {
-      if (!this.open || this.state !== 'playing') return;
-      const f = this.audio.localAudioEl;
-      const track = this.queue[this.activeTrackIndex];
-      if (f && Number.isFinite(f.duration)) {
-        track.durationSec = f.duration;
-      }
-      const dur = track.durationSec || 0;
-      this.elapsedSec = f
-        ? f.currentTime
-        : (offset + (performance.now() - startTime) / 1000) % Math.max(1, dur);
-      const pct = dur ? (100 * this.elapsedSec) / dur : 0;
-      const tc = this.host.querySelector<HTMLElement>('.vinyl-time-cur');
-      const tt = this.host.querySelector<HTMLElement>('.vinyl-time-tot');
-      const pf = this.host.querySelector<HTMLElement>('.vinyl-prog-fill');
-      const arm = this.host.querySelector<HTMLElement>('.tonearm-pivot');
-      if (tc) tc.textContent = formatDuration(Math.floor(this.elapsedSec));
-      if (tt) tt.textContent = dur ? formatDuration(Math.ceil(dur)) : '—';
-      if (pf) pf.style.width = `${pct}%`;
-      if (arm) arm.style.setProperty('--af-track', `${(pct * 0.11).toFixed(2)}deg`);
-    }, 400);
-  }
-
-  selectAndDrop(index: number): void {
-    if (!this.open || !this.queue[index]) return;
-    this._stopInternal();
-    this.activeTrackIndex = index;
-    this.elapsedSec = 0;
-    const tr = this.queue[index];
-    this.onLabelColorChange(tr.labelColor || '#C98A4B');
-
-    if (tr.isImported && !tr.isLocalAudio) {
-      this.state = 'idle';
-      this.render();
-      this.onToast(
-        t(this.lang, '仅有歌单条目，选取本地音频即可播放', 'Metadata only. Choose a local audio file to play.')
-      );
-      return;
-    }
-
-    this.audio.playUiTick();
-    this.state = 'dropping';
-    this._atDropped = performance.now();
-    this._atSpeed = 0;
-    this.render();
-    this._animateRecordFlight(false);
-    this._dropTimer = setTimeout(
-      () => {
-        if (this.state === 'dropping' && this.open) this._startPlayback();
-      },
-      this.isReducedMotion() ? 1 : 980
-    );
-  }
-
-  togglePlay(): void {
+  toggleSpin(): void {
     if (!this.open) return;
-    if (this.state === 'playing') {
-      if (this.audio.localAudioEl) this.elapsedSec = this.audio.localAudioEl.currentTime;
-      this._stopInternal();
-      this.state = 'paused';
-      this.render();
-    } else if (this.state === 'paused') {
-      this._startPlayback();
-    } else if (this.state === 'dropping') {
-      this.eject();
-    } else if (
-      this.queue[this.activeTrackIndex]?.isImported &&
-      !this.queue[this.activeTrackIndex]?.isLocalAudio
-    ) {
-      this.importerOpen = true;
-      this.render();
-      this.host.querySelector<HTMLInputElement>('.vinyl-file-input')?.click();
+    this.spinning = !this.spinning;
+    if (this.spinning) {
+      this.audio.playStylusDrop();
+      if (this.crackleOn) this.audio.setVinylAmbientCrackle(true);
     } else {
-      this.selectAndDrop(this.activeTrackIndex);
+      this.audio.playUiTick();
+      this.audio.setVinylAmbientCrackle(false);
     }
-  }
-
-  eject(): void {
-    this._stopInternal();
-    this.state = 'idle';
-    this.elapsedSec = 0;
-    this.render();
-    this.audio.playUiTick();
-    this._animateRecordFlight(true);
-  }
-
-  nextTrack(): void {
-    this.selectAndDrop((this.activeTrackIndex + 1) % this.queue.length);
-  }
-
-  prevTrack(): void {
-    this.selectAndDrop((this.activeTrackIndex + this.queue.length - 1) % this.queue.length);
+    this.onPlayStateChange(this.spinning);
+    this._syncTurntableVisuals();
   }
 
   toggleCrackle(): void {
+    if (!this.open) return;
     this.crackleOn = !this.crackleOn;
-    this.audio.setVinylCrackle(this.crackleOn);
-    this.render();
+    this.audio.setVinylAmbientCrackle(this.crackleOn && this.spinning);
+    this._syncTurntableVisuals();
   }
 
-  importFromText(rawText: string): ParsedPlaylistResult {
-    const res = AtelierPlaylistParser.parsePlaylistText(rawText);
+  private _syncTurntableVisuals(): void {
     const ui = ATELIER_I18N.ui[this.lang];
-    if (!res.ok) {
-      this.importFeedback = { ok: false };
-      this.render();
-      return res;
+    const deck = this.host.querySelector<HTMLElement>('.turntable-deck');
+    const plinth = this.host.querySelector<HTMLElement>('.turntable-plinth');
+    const arm = this.host.querySelector<HTMLElement>('.tonearm-pivot');
+    const statusLine = this.host.querySelector<HTMLElement>('.vinyl-status-line');
+    const spinBtn = this.host.querySelector<HTMLButtonElement>(
+      'button.vinyl-spin-btn[data-vinyl-action="toggle-spin"]'
+    );
+    const crackleBtn = this.host.querySelector<HTMLButtonElement>('[data-vinyl-action="crackle"]');
+    const toggleLabel = this.spinning ? ui.vinylStopBtn : ui.vinylSpinBtn;
+
+    if (deck) {
+      deck.classList.toggle('state-playing', this.spinning);
+      deck.classList.toggle('state-idle', !this.spinning);
     }
-    const startIdx = this.queue.length;
-    const palettePool: [string, string, string][] = [
-      ['#E5D5BE', '#B67A4B', '#2B2018'],
-      ['#D2DCD5', '#4D6B62', '#1F2A27'],
-      ['#262E3E', '#D29B56', '#ECE2D2'],
-      ['#3B2926', '#C28A5B', '#F0E6D8'],
-    ];
-    const patterns: Array<'sun' | 'rain' | 'rings' | 'arc'> = ['sun', 'rain', 'rings', 'arc'];
-    res.tracks.forEach((tr, i) => {
-      tr.sleevePalette = palettePool[(startIdx + i) % palettePool.length];
-      tr.labelColor = palettePool[(startIdx + i) % palettePool.length][1];
-      tr.pattern = patterns[(startIdx + i) % patterns.length];
-      this.queue.push(tr);
-    });
-    this.importFeedback = { ok: true, count: res.tracks.length, format: res.format };
-    const msg = ui.vinylImportedCount
-      .replace('{count}', String(res.tracks.length))
-      .replace('{format}', res.format || '');
-    this.onToast(msg);
-    this.selectAndDrop(startIdx);
-    return res;
+    if (plinth) {
+      plinth.setAttribute('aria-label', toggleLabel);
+      plinth.setAttribute('aria-pressed', String(this.spinning));
+    }
+    if (arm) {
+      arm.classList.toggle('is-engaged', this.spinning);
+    }
+    if (statusLine) {
+      statusLine.textContent = this.spinning ? ui.vinylStatusSpinning : ui.vinylStatusReady;
+    }
+    if (spinBtn) {
+      spinBtn.textContent = toggleLabel;
+    }
+    if (crackleBtn) {
+      crackleBtn.classList.toggle('is-on', this.crackleOn);
+      crackleBtn.setAttribute('aria-pressed', String(this.crackleOn));
+    }
+    this._startPlatterMotor();
   }
 
-  private _handleFiles(fileList: FileList | null): void {
-    if (!fileList || !fileList.length) return;
-    const files = Array.from(fileList);
-    const audioFiles = files.filter(
-      (f) => /\.(mp3|wav|m4a|ogg|flac|aac)$/i.test(f.name) || (f.type && f.type.startsWith('audio/'))
-    );
-    const textFiles = files.filter((f) => !audioFiles.includes(f));
-
-    if (audioFiles.length) {
-      const startIdx = this.queue.length;
-      audioFiles.forEach((f, idx) => {
-        const cleanName = f.name.replace(/\.[^.]+$/, '');
-        const url = URL.createObjectURL(f);
-        this.queue.push({
-          id: `local-${Date.now()}-${idx}`,
-          title: { zh: cleanName, en: cleanName },
-          artist: { zh: 'Local Audio', en: 'Local Audio' },
-          album: { zh: 'Mounted File', en: 'Mounted File' },
-          durationSec: 0,
-          preset: 'rhodes',
-          audioUrl: url,
-          isImported: true,
-          isLocalAudio: true,
-          sleevePalette: ['#30261F', '#C9A46A', '#F2E9DB'],
-          labelColor: '#C9A46A',
-          pattern: 'rings',
-        });
-      });
-      this.importFeedback = { ok: true, count: audioFiles.length, isLocal: true };
-      this.selectAndDrop(startIdx);
+  applyPlaylistInput(raw: string): boolean {
+    const parsedId = parseNetEasePlaylistId(raw);
+    const ui = ATELIER_I18N.ui[this.lang];
+    if (!parsedId) {
+      this.inputError = true;
+      const errEl = this.host.querySelector<HTMLElement>('.vinyl-netease-error');
+      if (errEl) {
+        errEl.textContent = ui.vinylNeteaseInvalid;
+        errEl.hidden = false;
+      }
+      return false;
     }
 
-    if (textFiles.length) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        this.importText = String(reader.result || '');
-        if (this.open) this.importFromText(this.importText);
-      };
-      reader.readAsText(textFiles[0]);
+    this.playlistId = parsedId;
+    this.inputDraft = '';
+    this.inputError = false;
+    this.spinning = true;
+    this.audio.playStylusDrop();
+    this.onPlayStateChange(true);
+
+    const iframe = this.host.querySelector<HTMLIFrameElement>('.vinyl-netease-iframe');
+    if (iframe) {
+      iframe.src = buildNetEaseEmbedUrl(this.playlistId);
     }
+    const extLinks = this.host.querySelectorAll<HTMLAnchorElement>('[data-netease-ext-link]');
+    const nextExtUrl = buildNetEaseExternalUrl(this.playlistId);
+    extLinks.forEach((a) => {
+      a.href = nextExtUrl;
+    });
+    const idBadge = this.host.querySelector<HTMLElement>('[data-netease-id-badge]');
+    if (idBadge) idBadge.textContent = `ID · ${this.playlistId}`;
+    const input = this.host.querySelector<HTMLInputElement>('.vinyl-netease-input');
+    if (input) input.value = '';
+    const errEl = this.host.querySelector<HTMLElement>('.vinyl-netease-error');
+    if (errEl) errEl.hidden = true;
+    const resetBtn = this.host.querySelector<HTMLButtonElement>('[data-vinyl-action="reset-playlist"]');
+    if (resetBtn) {
+      resetBtn.hidden = this.playlistId === ATELIER_NETEASE_PLAYLIST.neteasePlaylistId;
+    }
+    this._syncTurntableVisuals();
+    this.onToast(ui.vinylNeteaseSwitched.replace('{id}', this.playlistId));
+    return true;
   }
 
   private _bindEvents(): void {
@@ -888,83 +852,56 @@ export class AtelierVinylModal {
       if (!btn) return;
       const act = btn.dataset.vinylAction;
       if (act === 'close') this.onClose();
-      else if (act === 'select') this.selectAndDrop(Number(btn.dataset.index || 0));
-      else if (act === 'toggle-play') this.togglePlay();
-      else if (act === 'eject') this.eject();
-      else if (act === 'prev') this.prevTrack();
-      else if (act === 'next') this.nextTrack();
+      else if (act === 'toggle-spin' || act === 'toggle-plinth') this.toggleSpin();
       else if (act === 'crackle') this.toggleCrackle();
-      else if (act === 'toggle-import') {
-        this.importerOpen = !this.importerOpen;
-        this.render();
-      } else if (act === 'parse-import') {
-        const ta = this.host.querySelector<HTMLTextAreaElement>('.vinyl-import-textarea');
-        this.importText = ta ? ta.value : this.importText;
-        this.importFromText(this.importText);
-      } else if (act === 'sample') {
-        const kind = btn.dataset.sample as keyof typeof AtelierPlaylistParser.SAMPLES | undefined;
-        const txt = (kind && AtelierPlaylistParser.SAMPLES[kind]) || '';
-        this.importText = txt;
-        this.importerOpen = true;
-        this.importFromText(txt);
-      } else if (act === 'pick-file') {
-        this.host.querySelector<HTMLInputElement>('.vinyl-file-input')?.click();
+      else if (act === 'reset-playlist') {
+        this.applyPlaylistInput(ATELIER_NETEASE_PLAYLIST.neteasePlaylistId);
       }
     });
 
-    this.host.addEventListener('change', (e) => {
-      const target = e.target as HTMLInputElement | null;
-      if (target && target.classList.contains('vinyl-file-input')) {
-        this._handleFiles(target.files);
+    this.host.addEventListener('keydown', (e) => {
+      const target = e.target as HTMLElement | null;
+      if (!target?.matches('.turntable-plinth')) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        this.toggleSpin();
       }
+    });
+
+    this.host.addEventListener('submit', (e) => {
+      const form = (e.target as HTMLElement | null)?.closest<HTMLFormElement>('.vinyl-netease-form');
+      if (!form) return;
+      e.preventDefault();
+      const input = form.querySelector<HTMLInputElement>('.vinyl-netease-input');
+      this.applyPlaylistInput(input ? input.value : this.inputDraft);
     });
 
     this.host.addEventListener('input', (e) => {
-      const target = e.target as HTMLTextAreaElement | null;
-      if (target && target.classList.contains('vinyl-import-textarea')) {
-        this.importText = target.value;
+      const target = e.target as HTMLInputElement | null;
+      if (target && target.classList.contains('vinyl-netease-input')) {
+        this.inputDraft = target.value;
+        if (this.inputError) {
+          this.inputError = false;
+          const errEl = this.host.querySelector<HTMLElement>('.vinyl-netease-error');
+          if (errEl) errEl.hidden = true;
+        }
       }
     });
   }
 
   render(): void {
-    const previous = this.host.querySelector<HTMLElement>('.turntable-plinth');
-    const oldArm = previous?.querySelector<HTMLElement>('.tonearm-pivot');
-    const oldAngle = oldArm ? getComputedStyle(oldArm).transform : 'none';
-
     const lang = this.lang;
     const ui = ATELIER_I18N.ui[lang];
-    const cur = this.queue[this.activeTrackIndex] || this.queue[0];
-    const meta = Boolean(cur.isImported && !cur.isLocalAudio);
-    const dur = cur.durationSec || 0;
-    const pct = dur ? Math.min(100, (this.elapsedSec / dur) * 100) : 0;
-
-    let statusText = ui.vinylStatusIdle;
-    if (meta) {
-      statusText = t(lang, '仅歌单条目 · 尚未关联音频', 'Playlist entry · No local audio');
-    } else if (this.state === 'dropping') {
-      statusText = ui.vinylStatusDropping;
-    } else if (this.state === 'playing') {
-      statusText = ui.vinylStatusPlaying;
-    } else if (this.state === 'paused') {
-      statusText = ui.vinylStatusPaused;
-    }
-
-    let playBtnText = ui.vinylDrop;
-    if (meta) playBtnText = t(lang, '选取音频', 'Choose file');
-    else if (this.state === 'dropping') playBtnText = t(lang, '取消', 'Cancel');
-    else if (this.state === 'playing') playBtnText = ui.vinylPause;
-    else if (this.state === 'paused') playBtnText = ui.vinylResume;
-
-    const discOnPlatter = this.state !== 'idle';
-    const tonearmEngaged = this.state === 'playing' || this.state === 'paused';
-    const curSleeveSrc = ATELIER_ART.vinylSleeveSrc(cur);
-    const labelBgStyle = curSleeveSrc
-      ? `background-image:linear-gradient(rgba(26,19,14,0.34),rgba(26,19,14,0.34)),url('${curSleeveSrc}');background-size:cover;background-position:center;`
-      : `background:${escHtml(cur.labelColor || '#C9A46A')};`;
+    const cfg = ATELIER_NETEASE_PLAYLIST;
+    const embedUrl = buildNetEaseEmbedUrl(this.playlistId);
+    const externalUrl =
+      this.playlistId === cfg.neteasePlaylistId && cfg.neteasePlaylistUrl
+        ? cfg.neteasePlaylistUrl
+        : buildNetEaseExternalUrl(this.playlistId);
+    const isDefault = this.playlistId === cfg.neteasePlaylistId;
 
     this.host.innerHTML = `
-      <div class="modal-shell vinyl-shell" role="dialog" aria-modal="true" aria-label="${escHtml(ui.vinylHeading)}">
+      <div class="modal-shell vinyl-shell vinyl-netease-shell" role="dialog" aria-modal="true" aria-label="${escHtml(ui.vinylHeading)}">
         <div class="modal-head">
           <div>
             <div class="modal-eyebrow">${escHtml(ui.vinylHeading)}</div>
@@ -973,19 +910,19 @@ export class AtelierVinylModal {
           <button type="button" class="studio-close-btn" data-vinyl-action="close">${escHtml(ui.close)}</button>
         </div>
 
-        <div class="vinyl-grid">
-          <div class="turntable-deck state-${this.state}">
-            <div class="turntable-plinth">
+        <div class="vinyl-grid vinyl-netease-grid">
+          <div class="turntable-deck ${this.spinning ? 'state-playing' : 'state-idle'}">
+            <div class="turntable-plinth" data-vinyl-action="toggle-plinth" role="button" tabindex="0" aria-pressed="${this.spinning}" aria-label="${escHtml(this.spinning ? ui.vinylStopBtn : ui.vinylSpinBtn)}">
               <div class="turntable-platter-well">
                 <span class="af-strobe-rim" aria-hidden="true"></span>
                 <span class="af-mat-rings" aria-hidden="true"></span>
-                <div class="turntable-platter ${this.state === 'playing' ? 'is-spinning' : ''} ${discOnPlatter ? 'has-disc' : ''}">
+                <div class="turntable-platter has-disc">
                   <div class="vinyl-disc">
                     <div class="vinyl-grooves"></div>
                     <div class="vinyl-sheen"></div>
-                    <div class="vinyl-label" style="${labelBgStyle}">
+                    <div class="vinyl-label" style="background:radial-gradient(circle at 32% 30%, #d56a4f, ${escHtml(cfg.labelColor)} 62%, #6d261a 100%);">
                       <span class="vinyl-label-ring"></span>
-                      <span class="vinyl-label-text">${pad2(this.activeTrackIndex + 1)}</span>
+                      <span class="vinyl-label-text">163</span>
                     </div>
                     <div class="vinyl-spindle"></div>
                     <span class="af-radius" aria-hidden="true"></span>
@@ -993,7 +930,7 @@ export class AtelierVinylModal {
                 </div>
               </div>
 
-              <div class="tonearm-pivot ${tonearmEngaged ? 'is-engaged' : ''} ${this.state === 'dropping' ? 'is-swinging' : ''}">
+              <div class="tonearm-pivot ${this.spinning ? 'is-engaged' : ''}">
                 <div class="tonearm-base"><span class="af-gimbal-ring" aria-hidden="true"></span></div>
                 <div class="tonearm-wand">
                   <div class="tonearm-counterweight"></div>
@@ -1001,9 +938,6 @@ export class AtelierVinylModal {
                 </div>
               </div>
 
-              <div class="turntable-rpm-lamp ${this.state === 'playing' ? 'is-lit' : ''}">
-                <span class="rpm-dot"></span>33⅓ RPM
-              </div>
               <div class="af-drive" aria-hidden="true"><i></i><span>DIRECT DRIVE<br>33⅓ RPM</span></div>
               <span class="af-rest" aria-hidden="true"></span>
               <span class="af-switch" aria-hidden="true"></span>
@@ -1011,136 +945,70 @@ export class AtelierVinylModal {
             </div>
 
             <div class="vinyl-now-playing">
-              <div class="vinyl-status-line">${escHtml(statusText)}</div>
-              <div class="vinyl-track-title">${escHtml(cur.title[lang])}</div>
+              <div class="vinyl-status-line">${escHtml(this.spinning ? ui.vinylStatusSpinning : ui.vinylStatusReady)}</div>
+              <div class="vinyl-track-title">${escHtml(cfg.title[lang])}</div>
               <div class="vinyl-track-meta">
-                <span>${escHtml(cur.artist[lang])} · ${escHtml(cur.album[lang])}</span>
-                <span class="vinyl-source-pill">${escHtml(cur.isLocalAudio ? ui.vinylLocalBadge : cur.sourceFormat || ui.vinylSynthBadge)}</span>
+                <span>${escHtml(cfg.subtitle[lang])}</span>
+                <span class="vinyl-source-pill" data-netease-id-badge>ID · ${escHtml(this.playlistId)}</span>
               </div>
-              <div class="vinyl-progress-row">
-                <span class="vinyl-time-cur">${formatDuration(Math.floor(this.elapsedSec))}</span>
-                <div class="vinyl-prog-bar"><div class="vinyl-prog-fill" style="width:${pct.toFixed(1)}%"></div></div>
-                <span class="vinyl-time-tot">${cur.isLocalAudio && !cur.durationSec ? '—' : formatDuration(dur || 180)}</span>
-              </div>
-              <div class="vinyl-controls">
-                <button type="button" data-vinyl-action="prev" class="studio-nav-btn" aria-label="${t(lang, '上一首', 'Previous track')}">←</button>
-                <button type="button" class="studio-primary-btn" data-vinyl-action="toggle-play">${escHtml(playBtnText)}</button>
-                <button type="button" class="studio-nav-btn" data-vinyl-action="next">${escHtml(ui.vinylNext)}</button>
-                <button type="button" class="studio-nav-btn" data-vinyl-action="eject" ${this.state === 'idle' ? 'disabled' : ''}>${escHtml(ui.vinylEject)}</button>
+              <div class="vinyl-controls vinyl-netease-controls">
+                <button type="button" class="studio-primary-btn vinyl-spin-btn" data-vinyl-action="toggle-spin">${escHtml(this.spinning ? ui.vinylStopBtn : ui.vinylSpinBtn)}</button>
                 <button type="button" class="studio-toggle-pill ${this.crackleOn ? 'is-on' : ''}" data-vinyl-action="crackle" aria-pressed="${this.crackleOn}">${escHtml(ui.vinylCrackle)}</button>
               </div>
             </div>
           </div>
 
-          <div class="vinyl-side-panel">
+          <div class="vinyl-side-panel vinyl-netease-panel">
             <div class="vinyl-section-head">
-              <h4>${escHtml(ui.vinylCrateTitle)}</h4>
-              <button type="button" class="studio-toggle-pill ${this.importerOpen ? 'is-on' : ''}" data-vinyl-action="toggle-import">
-                ${escHtml(this.importerOpen ? ui.vinylImportClose : ui.vinylImportBtn)}
-              </button>
-            </div>
-
-            ${
-              this.importerOpen
-                ? `
-              <div class="vinyl-importer-box">
-                <p class="importer-help">${escHtml(ui.vinylImportHelp)}</p>
-                <textarea class="vinyl-import-textarea" rows="4" placeholder="${escHtml(ui.vinylImportPlaceholder)}">${escHtml(this.importText)}</textarea>
-                <div class="importer-actions">
-                  <button type="button" class="studio-primary-btn" data-vinyl-action="parse-import">${escHtml(ui.vinylParseBtn)}</button>
-                  <button type="button" class="studio-nav-btn" data-vinyl-action="pick-file">${escHtml(ui.vinylChooseFile)}</button>
-                  <input type="file" class="vinyl-file-input" multiple accept=".xml,.txt,.json,.csv,.m3u,.m3u8,audio/*" hidden />
-                </div>
-                <div class="importer-samples">
-                  <button type="button" class="sample-chip" data-vinyl-action="sample" data-sample="appleXml">${escHtml(ui.vinylSampleApple)}</button>
-                  <button type="button" class="sample-chip" data-vinyl-action="sample" data-sample="neteaseJson">${escHtml(ui.vinylSampleNetease)}</button>
-                  <button type="button" class="sample-chip" data-vinyl-action="sample" data-sample="csv">${escHtml(ui.vinylSampleCsv)}</button>
-                  <button type="button" class="sample-chip" data-vinyl-action="sample" data-sample="m3u">${escHtml(ui.vinylSampleM3u)}</button>
-                </div>
-                ${
-                  this.importFeedback
-                    ? `<div class="importer-feedback ${this.importFeedback.ok ? 'is-ok' : 'is-err'}">${escHtml(
-                        this.importFeedback.ok
-                          ? ui.vinylImportedCount
-                              .replace('{count}', String(this.importFeedback.count ?? 0))
-                              .replace(
-                                '{format}',
-                                this.importFeedback.isLocal
-                                  ? ui.vinylLocalBadge
-                                  : this.importFeedback.format || ''
-                              )
-                          : ui.vinylImportError
-                      )}</div>`
-                    : ''
-                }
+              <h4>${escHtml(ui.vinylNeteaseTitle)}</h4>
+              <div class="vinyl-netease-head-actions">
+                <button type="button" class="studio-nav-btn vinyl-netease-reset" data-vinyl-action="reset-playlist" ${isDefault ? 'hidden' : ''}>${escHtml(ui.vinylNeteaseReset)}</button>
+                <a class="vinyl-netease-inline-link" data-netease-ext-link href="${escHtml(externalUrl)}" target="_blank" rel="noopener noreferrer">${escHtml(ui.vinylNeteaseOpen)}</a>
               </div>
-            `
-                : ''
-            }
-
-            <div class="vinyl-crate-row">
-              ${this.queue
-                .slice(0, 4)
-                .map(
-                  (alb, i) => `
-                <button type="button" class="vinyl-sleeve-card ${i === this.activeTrackIndex ? 'is-selected' : ''} ${i === this.activeTrackIndex && this.state !== 'idle' ? 'is-slid' : ''}"
-                  data-vinyl-action="select" data-index="${i}">
-                  <div class="sleeve-peek-disc"></div>
-                  <div class="sleeve-art">${ATELIER_ART.vinylSleeveMarkup(alb)}</div>
-                  <div class="sleeve-caption">
-                    <span class="sleeve-name">${escHtml(alb.title[lang])}</span>
-                    <span class="sleeve-artist">${escHtml(alb.artist[lang])}</span>
-                  </div>
-                </button>`
-                )
-                .join('')}
             </div>
 
-            <div class="vinyl-queue-head">${escHtml(ui.vinylPlaylistTitle)} (${this.queue.length})</div>
-            <div class="vinyl-queue-list">
-              ${this.queue
-                .map((tr, i) => {
-                  const isMetaOnly = Boolean(tr.isImported && !tr.isLocalAudio);
-                  const durLabel = isMetaOnly
-                    ? t(lang, '仅条目', 'List only')
-                    : tr.isLocalAudio && !tr.durationSec
-                      ? '—'
-                      : formatDuration(tr.durationSec);
-                  return `
-                <button type="button" class="vinyl-queue-item ${i === this.activeTrackIndex ? 'is-active' : ''}"
-                  data-vinyl-action="select" data-index="${i}">
-                  <span class="q-idx">${pad2(i + 1)}</span>
-                  <span class="q-main">
-                    <strong>${escHtml(tr.title[lang])}</strong>
-                    <em>${escHtml(tr.artist[lang])} · ${escHtml(tr.album[lang])}</em>
-                  </span>
-                  <span class="q-dur">${escHtml(durLabel)}</span>
-                </button>`;
-                })
-                .join('')}
+            <form class="vinyl-netease-form" novalidate>
+              <input
+                type="text"
+                class="vinyl-netease-input"
+                value="${escHtml(this.inputDraft)}"
+                placeholder="${escHtml(ui.vinylNeteaseInputPlaceholder)}"
+                aria-label="${escHtml(ui.vinylNeteaseInputPlaceholder)}"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button type="submit" class="studio-primary-btn vinyl-netease-submit">${escHtml(ui.vinylNeteaseApply)}</button>
+            </form>
+            <div class="vinyl-netease-error" role="alert" ${this.inputError ? '' : 'hidden'}>${this.inputError ? escHtml(ui.vinylNeteaseInvalid) : ''}</div>
+
+            <div class="vinyl-netease-frame">
+              <iframe
+                class="vinyl-netease-iframe"
+                title="${escHtml(ui.vinylNeteaseTitle)}"
+                src="${escHtml(embedUrl)}"
+                frameborder="0"
+                marginwidth="0"
+                marginheight="0"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                allow="autoplay; encrypted-media"
+              ></iframe>
             </div>
+            <p class="vinyl-netease-hint">${escHtml(ui.vinylNeteaseHint)}</p>
           </div>
         </div>
       </div>
     `;
 
-    const pickup = this.host.querySelector<HTMLElement>('.tonearm-pivot');
-    const playing = this.state === 'playing';
-    if (pickup && !this.isReducedMotion() && oldAngle !== 'none' && this.state !== 'dropping') {
-      pickup.animate([{ transform: oldAngle }, { transform: getComputedStyle(pickup).transform }], {
-        duration: playing ? 200 : 380,
-        easing: 'cubic-bezier(0.23,1,0.32,1)',
-      });
-    }
     this._startPlatterMotor();
   }
 
   getState(): VinylStateSnapshot {
     return {
       open: this.open,
-      state: this.state,
-      activeTrackIndex: this.activeTrackIndex,
-      queueLength: this.queue.length,
+      spinning: this.spinning,
+      playlistId: this.playlistId,
+      playlistUrl: buildNetEaseExternalUrl(this.playlistId),
       crackleOn: this.crackleOn,
     };
   }

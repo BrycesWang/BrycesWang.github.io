@@ -272,7 +272,7 @@ export class AtelierPostersModal {
       </div>
       <footer>
         <button type="button" data-poster-action="prev">← &nbsp; ${escHtml(ui.posterPrev)}</button>
-        <span>${t(lang, '滚轮、方向键或滑动切换', 'Scroll, arrows or swipe')}</span>
+        <span class="af-page-count">${pad2(i + 1)} / ${pad2(3)}</span>
         <button type="button" data-poster-action="next">${escHtml(ui.posterNext)} &nbsp; →</button>
       </footer>
     </article>`;
